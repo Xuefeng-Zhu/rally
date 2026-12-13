@@ -30,3 +30,14 @@ export function formatWhen(iso: string | null | undefined, tz: string, lang: "zh
   if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(d);
 }
+
+/** "Mon 2026-12-14, Tue 2026-12-15, ..." for the next `days` days, so the model resolves "this Friday" correctly. */
+export function upcomingDays(tz: string, at: Date = new Date(), days = 8): string {
+  const out: string[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(at.getTime() + i * 86_400_000);
+    const wd = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(d);
+    out.push(`${i === 0 ? "today " : i === 1 ? "tomorrow " : ""}${wd} ${localDay(tz, d)}`);
+  }
+  return out.join(", ");
+}

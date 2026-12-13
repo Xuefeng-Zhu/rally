@@ -5,7 +5,7 @@
 import { chatWithNebius, isNebiusConfigured, type ChatMessage, type NebiusCompletionResult, type NebiusTelemetry } from "./nebius/client";
 import { detectLang, type Lang } from "./lang";
 import type { BrainAction, BrainOutput } from "./policy";
-import { nowForPrompt } from "./time";
+import { nowForPrompt, offsetString, tzOffsetMinutes, upcomingDays } from "./time";
 import type { Plan } from "./plan";
 
 export type LLM = (messages: ChatMessage[]) => Promise<NebiusCompletionResult>;
@@ -38,7 +38,7 @@ Return ONLY a JSON object:
 {"should_speak":bool,"confidence":0..1,"reason":"<=12 words","action":"none|reply|propose_options|lock_plan|cancel_plan|help","topic":"2-4 word plan topic","reply":"what you would text","options":[{"label":"short option text","start_iso":"ISO8601 with offset or null","place":"or null"}],"lock_option":null|0-based index,"lang":"zh|en"}
 
 Actions:
-- propose_options: a plan is forming or someone asks you to organize. Give 2-3 options (resolve relative dates against NOW; default evening times for dinner, daytime for kids/outdoors). reply = one short line introducing the vote (no numbering, the options are sent separately).
+- propose_options: a plan is forming or someone asks you to organize. Give 2-3 options. Resolve relative dates with CALENDAR (e.g. "Saturday" = the Sat listed there). Default evening times for dinner, daytime for kids/outdoors. Never invent restaurant or venue names: only use a place someone in the chat named, otherwise place=null and the label is just day + time (+ activity). Labels are short, e.g. "Fri 7pm" or "Sat 10am park". reply = ONE short line inviting people to vote; do NOT list or number the options in reply (they are sent as a poll).
 - lock_plan: someone asks to lock/confirm/choose an option of the CURRENT PLAN. Set lock_option.
 - cancel_plan: someone asks to cancel the current plan.
 - help: asked what you do. reply: one or two lines; say anyone can add you to a group, mention "Rally" to call you, "Rally quiet" mutes.
@@ -57,6 +57,7 @@ export function buildMessages(input: BrainInput): ChatMessage[] {
   const hist = (input.history ?? []).slice(-12).map((h) => `${h.who}: ${h.text}`).join("\n");
   const ctx = [
     `NOW: ${nowForPrompt(input.tz, input.now)}`,
+    `CALENDAR: ${upcomingDays(input.tz, input.now)} (use offset ${offsetString(tzOffsetMinutes(input.tz, input.now ?? new Date()))} in start_iso)`,
     `CHAT: ${input.isGroup ? "group" : "1:1"}; ADDRESSED: ${input.addressed ? "yes (you must reply)" : "no"}`,
     `GROUP LANGUAGE: ${input.lang ?? detectLang(input.text)}`,
     `CURRENT PLAN: ${planSummary(input.plan)}`,
@@ -118,13 +119,16 @@ export function fallbackOutput(input: BrainInput, why: string): BrainOutput {
   return { should_speak: true, confidence: 1, reason: `fallback: ${why}`, action: "help", reply, lang };
 }
 
+// Reasoning models (e.g. DeepSeek V4.1 Flash) spend tokens thinking before the JSON; leave room for both.
+const MAX_TOKENS = Number(process.env.NEBIUS_MAX_TOKENS || 1200);
+
 let defaultLLM: LLM = async (messages) => {
   try {
-    return await chatWithNebius(messages, { json: true, maxTokens: 350, temperature: 0.2 });
+    return await chatWithNebius(messages, { json: true, maxTokens: MAX_TOKENS, temperature: 0.2 });
   } catch (err) {
     // Some models reject response_format; retry once without it.
     if (/HTTP 4\d\d/.test(String(err)) && /response_format|json/i.test(String(err))) {
-      return chatWithNebius(messages, { maxTokens: 350, temperature: 0.2 });
+      return chatWithNebius(messages, { maxTokens: MAX_TOKENS, temperature: 0.2 });
     }
     throw err;
   }
