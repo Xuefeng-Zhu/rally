@@ -95,6 +95,16 @@ describe("end-to-end loop (mock Linq + mock LLM)", () => {
     expect(pinged).toEqual([A, A, B]); // agent pings; dedup happens inside pingRealUser via KV
   });
 
+  it("START in 1:1 gets an instant, link-free welcome without the model", async () => {
+    const { linq, sent } = fakeLinq();
+    let called = false;
+    const deps: AgentDeps = { linq, llm: async () => { called = true; throw new Error("x"); } };
+    expect((await handleInbound(parseMessageReceived(evt("START", A, false))!, deps)).decision).toBe("START");
+    expect(called).toBe(false);
+    expect(sent[0].value).toMatch(/Rally/);
+    expect(sent[0].value).not.toMatch(/https?:/);
+  });
+
   it("duplicate webhook deliveries are processed once", async () => {
     const { linq, sent } = fakeLinq();
     const deps: AgentDeps = { linq, llm: llm({ should_speak: true, action: "reply", reply: "hi!" }) };

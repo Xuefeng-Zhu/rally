@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { env } from "@/lib/env";
 import { verifyStandardWebhook } from "@/lib/signature";
-import { defaultDeps, handleInbound, handlePollVote, parseMessageReceived, parsePollVote } from "@/lib/agent";
+import { defaultDeps, handleInbound, handlePollVote, parseMessageReceived, parsePollVote, tick } from "@/lib/agent";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,8 +36,10 @@ export async function POST(req: Request) {
     after(async () => {
       try {
         const deps = defaultDeps();
-        const r = msg ? await handleInbound(msg, deps, startedAt) : await handlePollVote(vote!, deps);
+        const r: { decision: string; planId?: string } = msg ? await handleInbound(msg, deps, startedAt) : await handlePollVote(vote!, deps);
         console.log(`[rally] ${String(evt.event_type)} -> ${r.decision} (${Date.now() - startedAt} ms)`);
+        // Opportunistic tick for this chat's plan (Vercel Hobby crons run only daily).
+        if (msg && r.planId) await tick(deps, [r.planId]);
       } catch (err) {
         console.error("[rally] processing failed", (err as Error).message);
       }

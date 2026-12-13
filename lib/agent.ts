@@ -172,7 +172,7 @@ async function startPlan(chat: ChatState, out: BrainOutput, deps: AgentDeps, sta
 }
 
 // ---------- main handlers ----------
-export async function handleInbound(msg: InboundMessage, deps: AgentDeps, startedAt = Date.now()): Promise<{ decision: string }> {
+export async function handleInbound(msg: InboundMessage, deps: AgentDeps, startedAt = Date.now()): Promise<{ decision: string; planId?: string }> {
   if (!(await firstTimeEvent(msg.eventId))) return { decision: "duplicate event" };
   const now = deps.now?.() ?? Date.now();
   if (deps.ping) await Promise.allSettled([deps.ping(msg.sender)]);
@@ -196,7 +196,9 @@ export async function handleInbound(msg: InboundMessage, deps: AgentDeps, starte
   let decision = g.reason;
 
   try {
-    if (g.forced === "mute") {
+    if (g.forced === "help") {
+      await say(chat, deps, pick(copy.welcome, detectLang(msg.text) === "zh" ? "zh" : chat.lang), { startedAt, decision: "welcome" });
+    } else if (g.forced === "mute") {
       chat.muted = true;
       await say(chat, deps, pick(copy.mutedAck, chat.lang), { startedAt, decision: "mute" });
     } else if (g.forced === "unmute") {
@@ -242,7 +244,7 @@ export async function handleInbound(msg: InboundMessage, deps: AgentDeps, starte
   } finally {
     await saveChat(chat);
   }
-  return { decision };
+  return { decision, planId: chat.planId };
 }
 
 export async function handlePollVote(v: PollVote, deps: AgentDeps): Promise<{ decision: string }> {

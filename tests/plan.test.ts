@@ -91,3 +91,15 @@ describe("plan state machine", () => {
     expect(() => P.proposeOptions(p, { topic: "x", options: opts, participants: [], voteMode: "numbered", now: T0 })).toThrow();
   });
 });
+
+import { buildIcs } from "@/lib/ics";
+describe("ics", () => {
+  it("builds a valid VEVENT in UTC with escaping", () => {
+    const ics = buildIcs({ uid: "p1", title: "Dinner, Fri", start: new Date(Date.UTC(2026, 11, 19, 3, 0, 0)), location: "Sichuan House; Bellevue" });
+    expect(ics).toContain("DTSTART:20261219T030000Z");
+    expect(ics).toContain("DTEND:20261219T050000Z");
+    expect(ics).toContain("SUMMARY:Dinner\\, Fri");
+    expect(ics).toContain("LOCATION:Sichuan House\\; Bellevue");
+    expect(ics.split("\r\n")[0]).toBe("BEGIN:VCALENDAR");
+  });
+});

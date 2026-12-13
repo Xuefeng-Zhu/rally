@@ -99,6 +99,8 @@ export function gate(ctx: PolicyContext): GateResult {
   const addressed = !ctx.isGroup || isMention(ctx.text, ctx.mentionedByLinq);
   const signal = planSignal(ctx.text);
   if (ctx.totalToday >= ctx.hardCap) return { callLLM: false, addressed, reason: "hard daily cap reached", signal };
+  if (!ctx.isGroup && /^\s*(start|开始|hi rally|hello rally)\s*[!！.。]*\s*$/i.test(ctx.text))
+    return { callLLM: false, addressed: true, forced: "help", reason: "START", signal };
   if (isMuteCommand(ctx.text)) return { callLLM: false, addressed: true, forced: "mute", reason: "mute command", signal };
   if (isUnmuteCommand(ctx.text)) return { callLLM: false, addressed: true, forced: "unmute", reason: "unmute command", signal };
   if (ctx.isNumberedVote && (ctx.planStatus === "collecting" || ctx.planStatus === "nudging"))
