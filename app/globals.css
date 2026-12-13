@@ -1,0 +1,27 @@
+:root { --ink:#14161a; --muted:#5b6170; --line:#e6e8ee; --bg:#fbfaf7; --accent:#0a84ff; --green:#30c158; }
+* { box-sizing: border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+.hero h1 { font-size: 40px; line-height: 1.1; margin: 8px 0 12px; letter-spacing: -0.02em; }
+.hero p { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+.eyebrow { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.cta { display:inline-flex; align-items:center; gap:10px; background:var(--green); color:#fff; text-decoration:none; font-weight:700; font-size:20px; padding:16px 26px; border-radius:999px; box-shadow:0 6px 20px rgba(48,193,88,.35); }
+.cta small { font-weight:500; opacity:.9; font-size:14px; }
+.sub { color:var(--muted); font-size:14px; margin-top:10px; }
+section { margin-top: 40px; }
+h2 { font-size: 22px; margin: 0 0 12px; }
+ol.steps { padding-left: 20px; } ol.steps li { margin: 6px 0; }
+.card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; }
+.bubbles { display:flex; flex-direction:column; gap:8px; }
+.b { max-width: 82%; padding:8px 12px; border-radius:18px; font-size:15px; white-space:pre-wrap; word-break:break-word; }
+.b.user { align-self:flex-start; background:#e9e9eb; }
+.b.rally { align-self:flex-end; background:var(--accent); color:#fff; }
+.meta { font-size:11px; color:var(--muted); margin: 0 6px; }
+.meta.r { align-self:flex-end; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+textarea { width:100%; min-height:64px; border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; }
+button { background:var(--ink); color:#fff; border:0; border-radius:999px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+button:disabled { opacity:.5; }
+pre { background:#0f1115; color:#d7dae0; border-radius:12px; padding:12px; overflow:auto; font-size:12px; }
+.rules li { margin: 4px 0; }
+footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
