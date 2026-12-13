@@ -11,7 +11,7 @@ const STREET = /\b\d{1,6}\s+(?:[NSEW]{1,2}\s+)?(?:[A-Z0-9][\w'-]*\s+){0,4}(?:St|
 const AT_HANDLE = /(^|\s)@(?!rally\b)[\p{L}\p{N}_.-]+/giu;
 const ZH_ADDRESS = /[\u4e00-\u9fa5]{2,}(?:路|街|大道)\d+号/g;
 
-const DATE_LIKE = /^\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[\sT]+\d{1,2}[:.]\d{2})?\s*$/;
+const DATE_LIKE = /^\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[\sT]+\d{1,2}(?:[:.]\d{2})?)?\s*$/;
 function isPhoneLike(m: string): boolean {
   if (DATE_LIKE.test(m)) return false;
   return m.replace(/\D/g, "").length >= 7;

@@ -85,7 +85,7 @@ export function parsePollVote(evt: AnyObj): PollVote | null {
 }
 
 // ---------- outbound ----------
-async function say(chat: ChatState, deps: AgentDeps, part: string | TextPart, meta: { startedAt?: number; model?: string; decision?: string } = {}) {
+export async function say(chat: ChatState, deps: AgentDeps, part: string | TextPart, meta: { startedAt?: number; model?: string; decision?: string } = {}) {
   const p: TextPart = typeof part === "string" ? { type: "text", value: part } : part;
   if (!p.value.trim()) return;
   if (chat.totalToday >= env.hardDailyCap) return;
