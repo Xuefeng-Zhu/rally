@@ -49,6 +49,14 @@ export default function Home() {
         <BrainPlayground />
       </section>
 
+      <section>
+        <h2>Plan Board (built with Shelled)</h2>
+        <p>
+          The companion dashboard for a group plan: options, votes, who still needs a nudge, tie-break, lock and a real .ics.{" "}
+          <a href="/plan-board">Open the Plan Board →</a>
+        </p>
+      </section>
+
       <footer>
         Built on Linq (iMessage) and open models on Nebius Token Factory. Mirror shows hashed ids only; phone numbers and names never leave the server.
         {" "}<a href="/api/health">/api/health</a> · <a href="/api/turns">/api/turns</a> · POST /api/brain
