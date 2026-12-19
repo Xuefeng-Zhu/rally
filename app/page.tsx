@@ -12,34 +12,48 @@ function prettyPhone(e164: string): string {
 export default function Home() {
   const phone = process.env.LINQ_PHONE_E164 || process.env.NEXT_PUBLIC_LINQ_PHONE_E164 || "";
   const sms = phone ? `sms:${phone}?&body=START` : "#";
+  const bridge = env.bridgeReady;
   return (
     <main>
-      <div className="hero">
-        <div className="eyebrow">Rally · iMessage group-chat butler</div>
-        <h1>Plans that actually happen.</h1>
-        <p>Add Rally to your family or friends group. It turns &ldquo;we should hang out&rdquo; into a vote, nudges whoever hasn&rsquo;t answered, locks the plan and reminds everyone. And it knows when to shut up.</p>
-        <a className="cta" href={sms}>
-          Text START to Rally <small>{phone ? prettyPhone(phone) : "number coming soon"}</small>
-        </a>
-        <div className="sub">One tap opens iMessage. No app, no login, no sign-up form.</div>
-      </div>
+      <header className="hero">
+        <div className="topline">
+          <strong className="brand"><span aria-hidden="true">R</span>Rally</strong>
+          <a href="/" target="_blank" rel="noopener noreferrer" className="new-tab">
+            Open in a new tab <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <h1>{bridge ? "Two chats. One dinner plan." : "Plans that actually happen."}</h1>
+        <p>{bridge
+          ? "Start a vote in iMessage. Friends on WhatsApp can join by invitation. Both chats get the winning time and the same calendar link."
+          : "Ask Rally to plan dinner in iMessage. Friends vote in the chat and get a calendar link for the winning time."}</p>
+        <div className="actions">
+          {phone && <a className="cta" href={sms}>
+            Text START to Rally <small>{prettyPhone(phone)}</small>
+          </a>}
+          {bridge && <a href="#share">How sharing works ↓</a>}
+        </div>
+        {bridge && <div className="sub">WhatsApp is limited to the linked sandbox phone. Anyone can try the browser demo below.</div>}
+      </header>
 
-      {env.bridgeReady && (
-        <section>
+      <section id="test" aria-labelledby="tester-title">
+        <h2 id="tester-title">When does Rally speak?</h2>
+        <noscript>
+          This preview has scripts turned off. <a href="/#test" target="_blank" rel="noopener noreferrer">Open Rally in a new tab</a> with JavaScript enabled to compare messages.
+        </noscript>
+        <BrainPlayground />
+      </section>
+
+      {bridge && (
+        <section id="share">
           <h2>One vote across iMessage and WhatsApp</h2>
           <ol className="steps">
-            <li>Ask Rally for options, then send <b>Rally share</b> before voting.</li>
-            <li>Send the private invite to your friends. Each friend messages Rally with <b>JOIN</b> and the code. WhatsApp is currently limited to the linked sandbox phone.</li>
+            <li>Text <b>START</b> in iMessage. Ask “Rally, dinner tomorrow at 6 or 7?” Then send <b>Rally share</b> before voting.</li>
+            <li>Send the private invite to your friend. From the linked WhatsApp sandbox phone, they send <b>JOIN</b> followed by the code to Rally.</li>
             <li>Once everyone has joined, reply with a number. Rally sends the winning time and the same calendar file to each chat.</li>
           </ol>
           <p>Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. For direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn it off with <b>Rally chat off</b>.</p>
         </section>
       )}
-
-      <section id="test">
-        <h2>Test the brain</h2>
-        <BrainPlayground />
-      </section>
 
       <section>
         <h2>Add Rally to your group</h2>
@@ -71,7 +85,7 @@ export default function Home() {
       </section>
 
       <footer>
-        Built on Linq (iMessage) and open models on Nebius Token Factory. The public mirror redacts contact details and omits shared-plan commands and forwarded messages.
+        Built on Linq and open models on Nebius Token Factory. The public mirror redacts contact details and omits shared-plan commands and forwarded messages.
         {" "}<a href="/api/health">/api/health</a> · <a href="/api/turns">/api/turns</a> · POST /api/brain
       </footer>
     </main>

@@ -1,15 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CONFIDENCE_THRESHOLD, type BrainOutput, type FinalDecision } from "@/lib/policy";
 import type { NebiusTelemetryJson } from "@/lib/nebius/badge-helper";
 import { NebiusModelBadge } from "./NebiusModelBadge";
 
-const EXAMPLES = [
-  "@Rally dinner this Friday? 4 of us",
-  "lol did you see that video",
-  "Rally 周六带娃去公园还是吃早茶？",
-  "anyone free sat for brunch?",
-];
+const PAIR = ["@Rally dinner this Friday? 4 of us", "lol did you see that video"];
+const EXAMPLES = ["Rally 周六带娃去公园还是吃早茶？", "anyone free sat for brunch?"];
 
 interface Result {
   source: "nebius" | "policy" | "fallback";
@@ -59,71 +55,100 @@ function Verdict({ result }: { result: Result }) {
   );
 }
 
+type Check = { status: "loading" } | { status: "error"; message: string } | { status: "done"; result: Result };
+
+async function checkMessage(text: string): Promise<Check> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 21000);
+  try {
+    const response = await fetch("/api/brain", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, is_group: true }), signal: controller.signal,
+    });
+    if (response.status === 429) return { status: "error", message: "Too many tests. Try again in a minute." };
+    if (!response.ok) throw new Error();
+    const result: Result = await response.json();
+    if (!result?.brain || typeof result.decision?.speak !== "boolean") throw new Error();
+    return { status: "done", result };
+  } catch {
+    return { status: "error", message: controller.signal.aborted ? "Rally took too long." : "Couldn’t load this decision." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function Outcome({ check }: { check?: Check }) {
+  return (
+    <div role="status" aria-live="polite" aria-atomic="true">
+      {check?.status === "loading" && <div className="sub">Checking this message…</div>}
+      {check?.status === "error" && <p className="test-error">{check.message} Try again or{" "}
+        <a href="/#test" target="_blank" rel="noopener noreferrer">open the demo in a new tab ↗</a>.
+      </p>}
+      {check?.status === "done" && <>
+        <Verdict result={check.result} />
+        <details><summary>View JSON</summary><pre>{JSON.stringify(check.result, null, 2)}</pre></details>
+      </>}
+    </div>
+  );
+}
+
 export function BrainPlayground() {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState("");
+  const [checks, setChecks] = useState<Record<string, Check>>({});
+  const busy = Object.values(checks).some(c => c.status === "loading");
+  const custom = checks.custom;
 
-  const status = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (busy || result || error) status.current?.scrollIntoView({ block: "nearest" });
-  }, [busy, result, error]);
-
-  function edit(value: string) {
-    setText(value);
-    setResult(null);
-    setError("");
+  // Settle each example independently so the quiet decision never waits on the model.
+  async function run(slot: string, message: string) {
+    if (busy || !message.trim()) return;
+    setChecks(prev => ({ ...prev, [slot]: { status: "loading" } }));
+    const result = await checkMessage(message);
+    setChecks(prev => ({ ...prev, [slot]: result }));
   }
 
-  async function run(message: string) {
-    if (busy || !message.trim()) return;
-    edit(message);
-    setBusy(true);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 21000);
-    const { signal } = controller;
-    try {
-      const r = await fetch("/api/brain", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: message, is_group: true }), signal,
-      });
-      if (r.status === 429) {
-        setError("Too many tests in a row. Wait a minute and try again.");
-        return;
-      }
-      if (!r.ok) throw new Error();
-      const data: Result = await r.json();
-      if (!data?.brain || typeof data.decision?.speak !== "boolean") throw new Error();
-      setResult(data);
-    } catch {
-      setError(signal.aborted ? "Rally took too long. Try again." : "Couldn’t load a decision. Check your connection and try again.");
-    } finally {
-      clearTimeout(timer);
-      setBusy(false);
-    }
+  function edit(message: string) {
+    setText(message);
+    if (custom) setChecks(({ custom: _, ...pair }) => pair);
+  }
+
+  function tryMessage(message: string) {
+    setText(message);
+    void run("custom", message);
   }
 
   return (
-    <div className="card tester">
-      <p>Tap a message to test it, or write your own. No iPhone needed. Nothing goes to a group chat.</p>
-      <div className="samples">
-        {EXAMPLES.map(e => (
-          <button key={e} type="button" aria-pressed={e === text} disabled={busy} onClick={() => run(e)}>{e}</button>
+    <div className="tester">
+      <div className="demo-head">
+        <p>Try both group messages. Nothing is sent to a chat.</p>
+        <button type="button" disabled={busy} onClick={() => PAIR.forEach((msg, i) => void run(String(i), msg))}>
+          {PAIR.some((_, i) => checks[i]?.status === "loading") ? "Checking…" : "Compare both"}
+        </button>
+      </div>
+      <div className="pair">
+        {PAIR.map((msg, i) => (
+          <article key={msg} className="card" aria-label={i ? "Small talk" : "Dinner plan"}>
+            <button className="prompt" type="button" disabled={busy} onClick={() => void run(String(i), msg)}>
+              <span>{i ? "Small talk" : "Dinner plan"} <span aria-hidden="true">▶</span></span>
+              <b>{msg}</b>
+            </button>
+            {checks[i] == null && <p className="expect">Expected · <strong>{i ? "Stay quiet" : "Speak"}</strong></p>}
+            <Outcome check={checks[i]} />
+          </article>
         ))}
       </div>
-      <form onSubmit={e => { e.preventDefault(); run(text); }}>
-        <input value={text} onChange={e => edit(e.target.value)} maxLength={1000} readOnly={busy}
-          aria-label="Message to test" placeholder="Write a group message…" />
-        <button disabled={busy || !text.trim()}>{busy ? "Testing…" : error ? "Try again" : "Test message"}</button>
-      </form>
-      <div ref={status} role="status" aria-live="polite" aria-atomic="true">
-        {busy && <div className="sub">Checking whether Rally would reply…</div>}
-        {error && <p className="test-error">{error}</p>}
-        {result && <Verdict result={result} />}
+      <div className="custom">
+        <div className="samples">
+          {EXAMPLES.map(e => (
+            <button key={e} type="button" aria-pressed={e === text} disabled={busy} onClick={() => tryMessage(e)}>{e}</button>
+          ))}
+        </div>
+        <form onSubmit={e => { e.preventDefault(); void run("custom", text); }}>
+          <input value={text} onChange={e => edit(e.target.value)}
+            maxLength={1000} readOnly={busy} aria-label="Message to test" placeholder="Write a group message…" />
+          <button disabled={busy || !text.trim()}>{custom?.status === "loading" ? "Testing…" : custom?.status === "error" ? "Try again" : "Test message"}</button>
+        </form>
+        <Outcome check={custom} />
       </div>
-      {result && <details><summary>View JSON</summary><pre>{JSON.stringify(result, null, 2)}</pre></details>}
     </div>
   );
 }

@@ -3,8 +3,8 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Rally · the group-chat butler that knows when to shut up",
-  description: "Add Rally to your iMessage group. It runs the vote, nudges the quiet ones, locks the plan and reminds everyone.",
+  title: "Rally · One plan across iMessage and WhatsApp",
+  description: "Start a dinner vote in iMessage, invite a friend on WhatsApp and get the same calendar link in both chats.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

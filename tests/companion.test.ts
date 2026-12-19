@@ -1,0 +1,32 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import Home from "@/app/page";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("Rally companion page", () => {
+  it("renders a new-tab exit and both expected decisions before JavaScript runs", () => {
+    const html = renderToStaticMarkup(createElement(Home));
+    expect(html).toMatch(/href="\/" target="_blank" rel="noopener noreferrer"/);
+    expect(html).toContain("Compare both");
+    expect(html).toContain("@Rally dinner this Friday?");
+    expect(html).toContain("lol did you see that video");
+    expect(html).toContain("Expected · <strong>Speak</strong>");
+    expect(html).toContain("Expected · <strong>Stay quiet</strong>");
+    expect(html).not.toContain("Model confidence");
+  });
+
+  it("offers the sharing instructions only for a configured bridge and identifies the sandbox limit", () => {
+    for (const name of ["LINQ_API_KEY", "LINQ_WEBHOOK_SECRET", "LINQ_WHATSAPP_API_KEY", "PUBLIC_BASE_URL"]) {
+      vi.stubEnv(name, "test-only");
+    }
+    vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET", "");
+    expect(renderToStaticMarkup(createElement(Home))).not.toContain("Rally share");
+    vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET", "test-only");
+    const ready = renderToStaticMarkup(createElement(Home));
+    expect(ready).toContain("Rally share");
+    expect(ready).toContain("linked sandbox phone");
+    expect(ready).not.toContain("test-only");
+  });
+});
