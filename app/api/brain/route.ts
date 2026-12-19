@@ -39,13 +39,32 @@ export async function POST(req: Request) {
   const g = gate(ctx);
   const started = Date.now();
   const run = g.callLLM ? await runBrain({ text, history, isGroup, addressed: g.addressed, lang, tz: env.timezone }) : null;
+  const llmCalled = !!run && run.error !== "nebius not configured";
   const telemetry = run?.telemetry ? toNebiusTelemetryJson(run.telemetry) : null;
-  if (telemetry) await setBadge({ ...telemetry, at: new Date().toISOString() });
+  // A mirror outage must not hide a successful decision from the tester.
+  if (telemetry) await setBadge({ ...telemetry, at: new Date().toISOString() }).catch(() => {
+    console.warn("Unable to update the live model badge");
+  });
+  if (run?.source === "fallback") {
+    // Provider error bodies can contain request details. Only return known reasons.
+    const reason = run.error === "nebius not configured" ? "Nebius is not configured."
+      : run.error === "model timeout" ? "Nebius took too long to respond."
+      : run.telemetry ? "Nebius returned an unreadable answer."
+      : "Nebius is temporarily unavailable.";
+    run.error = reason;
+    run.output.reason = reason;
+    delete run.output.confidence;
+  }
   const fin = finalize(ctx, g, run?.output ?? null);
 
+  if (run?.source === "fallback") {
+    fin.reason = run.output.reason + (g.addressed
+      ? " You called Rally by name, so it would send its help message."
+      : " Without a model decision, Rally only replies when called by name.");
+  }
   return Response.json({
     brain: run?.output ?? { should_speak: false, reason: g.reason, action: g.forced ?? "none", reply: "" },
-    decision: { speak: fin.speak, proactive: fin.proactive, reason: fin.reason, gate: g.reason, plan_signal: g.signal, llm_called: g.callLLM },
+    decision: { speak: fin.speak, proactive: fin.proactive, reason: fin.reason, gate: g.reason, plan_signal: g.signal, llm_called: llmCalled },
     source: run?.source ?? "policy",
     error: run?.error,
     telemetry,

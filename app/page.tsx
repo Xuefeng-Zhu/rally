@@ -23,6 +23,11 @@ export default function Home() {
         <div className="sub">One tap opens iMessage. No app, no login, no sign-up form.</div>
       </div>
 
+      <section id="test">
+        <h2>Test the brain</h2>
+        <BrainPlayground />
+      </section>
+
       <section>
         <h2>Add Rally to your group</h2>
         <ol className="steps">
@@ -42,11 +47,6 @@ export default function Home() {
       <section>
         <h2>Live, redacted</h2>
         <LiveMirror />
-      </section>
-
-      <section>
-        <h2>Test the brain (no iPhone needed)</h2>
-        <BrainPlayground />
       </section>
 
       <section>
