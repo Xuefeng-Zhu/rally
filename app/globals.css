@@ -78,6 +78,7 @@ figcaption span { color:var(--ink); background:#c5ec99; width:1.45em; text-align
 
 #test { background:var(--sage); padding:clamp(45px,5vw,76px) 0; border-block:1px solid var(--line); }
 #test .wrap { position:relative; }
+#brain { margin-top:clamp(52px,6vw,84px); }
 #test h2 { padding-right:175px; }
 .demo-head { margin:13px 0 28px; }
 .demo-head button { position:absolute; right:0; top:35px; gap:11px; }

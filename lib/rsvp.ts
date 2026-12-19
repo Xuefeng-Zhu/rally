@@ -1,4 +1,4 @@
-import { normalizeHandle } from "./hash";
+import { normalizeHandle } from "./handle";
 import type { Plan, RSVP } from "./plan";
 
 // Reserve malformed guest commands for private help, keeping them out of the model and public feed.

@@ -1,3 +1,4 @@
+import { PlanSimulator } from "@/components/PlanSimulator";
 import { env } from "@/lib/env";
 import { LiveMirror } from "@/components/LiveMirror";
 import { BrainPlayground } from "@/components/BrainPlayground";
@@ -56,9 +57,15 @@ export default function Home() {
         <ActivityScenes bridge={bridge} />
       </header>
 
-      <section id="test" aria-labelledby="tester-title">
+      <section id="test" aria-labelledby="simulator-title">
         <div className="wrap">
           <div className="eyebrow">Interactive demo</div>
+          <h2 id="simulator-title">Plan Friday dinner.</h2>
+          <noscript>Enable JavaScript to vote and RSVP in this demo.</noscript>
+          <PlanSimulator bridge={bridge} />
+        </div>
+        <div className="wrap" id="brain">
+          <div className="eyebrow">Message playground</div>
           <h2 id="tester-title">When does Rally speak?</h2>
           <noscript>Enable JavaScript to compare messages, or text Rally directly.</noscript>
           <BrainPlayground />

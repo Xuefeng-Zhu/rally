@@ -1,0 +1,63 @@
+.demo { margin-top:12px; }
+.demo .reset { position:absolute; top:34px; right:0; background:transparent; color:var(--ink); border:1px solid; padding:9px 18px; font-size:14px; }
+.demo .reset:hover { background:#fffaf0; }
+.reset span { font-size:21px; line-height:1; }
+.board { margin-top:24px; border:1px solid #b6cbb7; background:#f8fbf4; border-radius:26px; box-shadow:0 5px 0 #cedecc; }
+.summary { display:flex; justify-content:space-between; align-items:center; background:var(--ink); padding:22px clamp(20px,3vw,42px); border-radius:25px 25px 0 0; color:white; gap:16px; }
+.step { color:#ffdb99; text-transform:uppercase; letter-spacing:.13em; font-size:12px; font-weight:800; margin-bottom:5px; }
+.summary strong { display:block; font:560 clamp(24px,2.3vw,34px)/1.12 var(--display); letter-spacing:-.035em; text-wrap:balance; }
+.summary p { font-size:15px; color:#d8e9df; margin-top:6px; }
+.totals { text-align:right; flex-shrink:0; }
+.totals strong { color:#ffdb99; }
+.chats { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:22px 22px 0; }
+.chat { --accent:#205fb8; --tint:#edf5ff; padding:20px clamp(16px,2vw,32px); background:white; border:1px solid #d5e1d6; border-radius:19px; min-width:0; }
+.chat + .chat { --accent:#087249; --tint:#e6f7ed; }
+.header, .bubbles, .actions, .guests, .foot { display:flex; align-items:center; gap:10px; }
+.header { font-size:18px; }
+.avatar { background:var(--accent); color:white; width:34px; height:34px; display:grid; place-items:center; border-radius:50%; font-size:16px; font-weight:700; }
+.channel { margin-left:auto; font-size:14px; color:var(--accent); font-weight:700; }
+.bubbles { margin:18px 0; justify-content:space-between; flex-wrap:wrap; }
+.prompt, .sent { font-size:15px; padding:10px 14px; border-radius:17px 17px 17px 4px; background:#f0f3ef; color:var(--ink); }
+.sent { margin-left:auto; background:var(--accent); color:white; border-radius:17px 17px 4px; }
+.chat button { font-size:15px; background:var(--tint); color:var(--accent); min-height:44px; padding:8px 4px; }
+.actions button { flex:1; white-space:nowrap; }
+.chat button[aria-pressed=true], .chat button:enabled:hover { background:var(--accent); color:white; }
+.guests { margin-top:14px; font-size:14px; font-weight:600; }
+.guests span { margin-right:auto; }
+.guests button { width:44px; font-size:20px; padding:0; }
+.guests b { text-align:center; min-width:24px; }
+.foot { padding:17px 24px; font-size:14px; color:var(--muted); justify-content:center; flex-wrap:wrap; text-align:center; }
+.foot button { font-size:14px; padding:10px 17px; }
+@media(max-width:940px) {
+  .chats { padding:14px 14px 0; gap:12px; }
+  .chat { padding:16px 12px; }
+  .summary p { font-size:13px; }
+  .actions { gap:5px; }
+  .chat .actions button { font-size:14px; }
+  .prompt, .sent { padding:8px 10px; font-size:14px; }
+}
+@media(max-width:760px) {
+  .demo > p { font-size:14px; max-width:40ch; }
+  .demo .reset { top:-9px; padding:7px 12px; font-size:13px; gap:5px; }
+  .board { margin-top:16px; border-radius:20px; }
+  .summary { display:block; position:sticky; top:0; z-index:2; padding:14px 16px; border-radius:19px 19px 0 0; }
+  .summary strong { font-size:21px; }
+  .step { font-size:10px; margin-bottom:4px; }
+  .summary p { margin-top:3px; line-height:1.35; }
+  .totals { text-align:left; display:flex; align-items:center; flex-wrap:wrap; gap:3px 12px; padding-top:9px; margin-top:9px; border-top:1px solid #ffffff36; }
+  .totals strong { line-height:1.25; font-family:inherit; font-weight:750; font-size:16px; letter-spacing:0; }
+  .totals p { margin:0; font-size:12px; }
+  .chats { grid-template-columns:1fr; padding:10px 10px 0; gap:10px; }
+  .chat { padding:12px; }
+  .chat button { scroll-margin-top:200px; }
+  .header { font-size:16px; }
+  .avatar { width:28px; height:28px; font-size:13px; }
+  .bubbles { margin:10px 0; gap:5px; }
+  .prompt, .sent { font-size:13px; }
+  .guests { margin-top:8px; }
+  .foot { font-size:13px; padding:14px; }
+}
+@media(max-width:390px) {
+  .chat .actions button { font-size:12px; }
+  .prompt, .sent { padding:7px; font-size:12px; }
+}

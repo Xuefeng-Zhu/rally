@@ -1,4 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { normalizeHandle } from "./handle";
+
+export { normalizeHandle };
 
 // Without HASH_SECRET we never use a guessable key in production: a random per-process key keeps
 // ids unlinkable to phone numbers (they just will not be stable across restarts).
@@ -12,15 +15,6 @@ function mirrorKey(secret: string): string {
 export function hmacId(key: string, message: string, prefix = "u_"): string {
   if (!key) throw new Error("hash key missing");
   return prefix + createHmac("sha256", key).update(message).digest("hex").slice(0, 24);
-}
-
-/** Normalize a handle so "+1 (415) 555-0100" and "+14155550100" hash the same. */
-export function normalizeHandle(handle: string): string {
-  const h = handle.trim();
-  if (h.startsWith("wa-user:")) return h;
-  if (h.includes("@")) return h.toLowerCase();
-  const digits = h.replace(/[^\d+]/g, "");
-  return digits.startsWith("+") ? digits : `+${digits}`;
 }
 
 /**
