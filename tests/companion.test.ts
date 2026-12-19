@@ -6,9 +6,11 @@ import Home from "@/app/page";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Rally companion page", () => {
-  it("renders a new-tab exit and both expected decisions before JavaScript runs", () => {
+  it("shows both expected decisions and keeps navigation on the page", () => {
     const html = renderToStaticMarkup(createElement(Home));
-    expect(html).toMatch(/href="\/" target="_blank" rel="noopener noreferrer"/);
+    expect(html).not.toContain('target="_blank"');
+    expect(html).not.toMatch(/new tab/i);
+    expect(html).toContain('href="#test"');
     expect(html).toContain("Compare both");
     expect(html).toContain("@Rally dinner tomorrow at 6 or 7 PM?");
     expect(html).toContain("lol did you see that video");

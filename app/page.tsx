@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import { LiveMirror } from "@/components/LiveMirror";
 import { BrainPlayground } from "@/components/BrainPlayground";
+import { DinnerScene } from "@/components/DinnerScene";
 
 export const dynamic = "force-dynamic";
 
@@ -9,84 +10,103 @@ function prettyPhone(e164: string): string {
   return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : e164;
 }
 
+function Wordmark() {
+  return (
+    <a className="brand" href="#top" aria-label="Rally home">
+      <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+        <path d="M4 21C4-3 42-3 42 21C42 36 26 42 15 37L3 41L7 30Q4 27 4 21Z" fill="#ff714a" stroke="currentColor" strokeWidth="2.6"/>
+        <path d="M14 23Q20 34 31 23M17 15V18M27 15V18" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+      </svg>
+      Rally
+    </a>
+  );
+}
+
 export default function Home() {
-  const phone = process.env.LINQ_PHONE_E164 || process.env.NEXT_PUBLIC_LINQ_PHONE_E164 || "";
-  const sms = phone ? `sms:${phone}?&body=START` : "#";
+  const phone = env.linqPhone;
   const bridge = env.bridgeReady;
   return (
-    <main>
-      <header className="hero">
-        <div className="topline">
-          <strong className="brand"><span aria-hidden="true">R</span>Rally</strong>
-          <a href="/" target="_blank" rel="noopener noreferrer" className="new-tab">
-            Open in a new tab <span aria-hidden="true">↗</span>
-          </a>
+    <main id="top">
+      <nav className="wrap" aria-label="Main">
+        <Wordmark />
+        <div className="links">
+          <a href="#share">How it works</a>
+          <a href="#live">Live activity</a>
+          <a href="/plan-board">Plan Board</a>
         </div>
-        <h1>{bridge ? "Two chats. One dinner plan." : "Plans that actually happen."}</h1>
-        <p>{bridge
-          ? "Start a vote in iMessage. Friends on WhatsApp can join by invitation. Both chats get the winning time and the same calendar link."
-          : "Ask Rally to plan dinner in iMessage. Friends vote in the chat and get a calendar link for the winning time."}</p>
-        <div className="actions">
-          {phone && <a className="cta" href={sms}>
-            Text START to Rally <small>{prettyPhone(phone)}</small>
-          </a>}
-          {bridge && <a href="#share">How sharing works ↓</a>}
+        <a className="nav-demo" href="#test">Try the demo <span aria-hidden="true">↓</span></a>
+      </nav>
+
+      <header className="wrap hero">
+        <div className="pitch">
+          <h1>{bridge ? <>Two chats.<br/>One <em>dinner plan.</em></> : <>Plans that<br/><em>actually happen.</em></>}</h1>
+          <p>{bridge
+            ? "Start a vote in iMessage. Invite a friend on WhatsApp. Everyone votes in their own chat and gets the same calendar link."
+            : "Ask Rally to plan dinner in iMessage. Friends vote in the chat and get a calendar link for the winning time."}</p>
+          <div className="actions">
+            {phone && <a className="cta" href={`sms:${phone}?&body=START`}>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6 2 1 6 1 11c0 3 1.6 5.2 4 7l-1.8 4L10 20h2c6 0 11-4 11-9S18 2 12 2Z"/>
+              </svg>
+              Text START to Rally
+            </a>}
+            <a className="text-link" href="#test">Try in browser <span aria-hidden="true">↓</span></a>
+          </div>
+          {phone && <p className="phone">{prettyPhone(phone)} <span>·</span> No sign-up needed</p>}
         </div>
-        {bridge && <div className="sub">WhatsApp is limited to the linked sandbox phone. Anyone can try the browser demo below.</div>}
+        <DinnerScene bridge={bridge} />
       </header>
 
       <section id="test" aria-labelledby="tester-title">
-        <h2 id="tester-title">When does Rally speak?</h2>
-        <noscript>
-          This preview has scripts turned off. <a href="/#test" target="_blank" rel="noopener noreferrer">Open Rally in a new tab</a> with JavaScript enabled to compare messages.
-        </noscript>
-        <BrainPlayground />
+        <div className="wrap">
+          <div className="eyebrow">Interactive demo</div>
+          <h2 id="tester-title">When does Rally speak?</h2>
+          <noscript>Enable JavaScript to compare messages, or text Rally directly.</noscript>
+          <BrainPlayground />
+        </div>
       </section>
 
-      {bridge && (
-        <section id="share">
-          <h2>One vote across iMessage and WhatsApp</h2>
-          <ol className="steps">
-            <li>Text <b>START</b> in iMessage. Ask “Rally, dinner tomorrow at 6 or 7?” Then send <b>Rally share</b> before voting.</li>
-            <li>Send the private invite to your friend. From the linked WhatsApp sandbox phone, they send <b>JOIN</b> followed by the code to Rally.</li>
-            <li>Once everyone has joined, reply with a number. Rally sends the winning time and the same calendar file to each chat.</li>
-          </ol>
-          <p>Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. For direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn it off with <b>Rally chat off</b>.</p>
-        </section>
-      )}
-
-      <section>
-        <h2>Add Rally to your group</h2>
+      <section id="share" className="wrap guide">
+        <div className="eyebrow">How it works</div>
+        <h2>From a text to a table.</h2>
         <ol className="steps">
-          <li>Text <b>START</b> to Rally first (the button above), so it can reply to you.</li>
-          <li>Open your group chat → tap the group name → <b>Add Contact</b> → add Rally&rsquo;s number.</li>
-          <li>Say <b>&ldquo;Rally, dinner this Friday?&rdquo;</b> (or <b>&ldquo;Rally 周五吃饭&rdquo;</b>). Rally posts 2-3 options as a poll.</li>
-          <li>Vote in the poll (or reply 1 / 2 / 3). Rally nudges the quiet ones, one at a time.</li>
-          <li>Once there&rsquo;s a winner, Rally locks it with a calendar link and reminds the group on the day.</li>
+          <li><h3>Pick a couple of times</h3>Text <b>START</b> in iMessage. Then ask “Rally, dinner tomorrow at 6 or 7?”</li>
+          {bridge ?
+            <li><h3>Invite your friends</h3>Before voting, send <b>Rally share</b>. Your friend sends <b>JOIN</b> and the private code to Rally on WhatsApp.</li> :
+            <li><h3>Bring the group in</h3>Tap your iMessage group name, choose <b>Add Contact</b> and add Rally to start a group vote.</li>}
+          <li><h3>Vote and save the date</h3>Once everyone joins, vote by number or in the group poll. Rally sends the winning time and a calendar link to each chat.</li>
         </ol>
-        <ul className="rules">
-          <li>🤫 <b>&ldquo;Rally quiet&rdquo;</b> / <b>&ldquo;Rally 安静&rdquo;</b> mutes it. <b>&ldquo;Rally back&rdquo;</b> / <b>&ldquo;Rally 回来&rdquo;</b> unmutes.</li>
-          <li>Unprompted, Rally only speaks when it is confident a plan is forming, once per topic, with a daily cap.</li>
-          <li>Speaks your group&rsquo;s language: English or 中文.</li>
-        </ul>
+        {bridge && <p className="sandbox">WhatsApp is limited to the linked sandbox phone. You can try iMessage or the browser demo independently.</p>}
+        <details>
+          <summary>How do I use Rally in a group?</summary>
+          <p>Text START to Rally first. In iMessage, tap your group name, choose Add Contact and add Rally’s number. Ask “Rally, dinner this Friday?” or “Rally 周五吃饭？” Rally suggests options, nudges missing voters and reminds the group on the day.</p>
+        </details>
+        <details>
+          <summary>Can I mute Rally?</summary>
+          <p>Send <b>Rally quiet</b> or <b>Rally 安静</b> to mute it. Send <b>Rally back</b> or <b>Rally 回来</b> to resume. Rally limits unsolicited suggestions to one per topic, with a daily cap.</p>
+        </details>
+        {bridge && <details>
+          <summary>What gets shared between chats?</summary>
+          <p>Participants share the plan and the vote. Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. In direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn forwarding off with <b>Rally chat off</b>.</p>
+        </details>}
       </section>
 
-      <section>
-        <h2>Live, redacted</h2>
+      <section id="live" className="wrap live">
+        <div>
+          <div className="eyebrow">Live activity</div>
+          <h2>Inside the chat.</h2>
+          <p>Follow the last five messages. Contact details are redacted. Shared-plan commands and forwarded messages stay private.</p>
+          <a className="text-link" href="/plan-board">Open the Plan Board →</a>
+          <p className="sub">Explore votes, reminders and calendar downloads in the dashboard built with Shelled.</p>
+        </div>
         <LiveMirror />
       </section>
 
-      <section>
-        <h2>Plan Board (built with Shelled)</h2>
-        <p>
-          The companion dashboard for a group plan: options, votes, who still needs a nudge, tie-break, lock and a real .ics.{" "}
-          <a href="/plan-board">Open the Plan Board →</a>
-        </p>
-      </section>
-
-      <footer>
-        Built on Linq and open models on Nebius Token Factory. The public mirror redacts contact details and omits shared-plan commands and forwarded messages.
-        {" "}<a href="/api/health">/api/health</a> · <a href="/api/turns">/api/turns</a> · POST /api/brain
+      <footer className="wrap">
+        <Wordmark />
+        <span>Built with Linq and open models on Nebius Token Factory.</span>
+        <a href="/api/health">Health</a><a href="/api/turns">Turns</a>
+        <a href="/api/brain">Brain API</a>
       </footer>
     </main>
   );

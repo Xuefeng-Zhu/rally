@@ -81,8 +81,7 @@ function Outcome({ check }: { check?: Check }) {
   return (
     <div role="status" aria-live="polite" aria-atomic="true">
       {check?.status === "loading" && <div className="sub">Checking this message…</div>}
-      {check?.status === "error" && <p className="test-error">{check.message} Try again or{" "}
-        <a href="/#test" target="_blank" rel="noopener noreferrer">open the demo in a new tab ↗</a>.
+      {check?.status === "error" && <p className="test-error">{check.message} Check your connection and try again.
       </p>}
       {check?.status === "done" && <>
         <Verdict result={check.result} />
@@ -119,8 +118,9 @@ export function BrainPlayground() {
   return (
     <div className="tester">
       <div className="demo-head">
-        <p>Try both group messages. Nothing is sent to a chat.</p>
+        <p>Compare a dinner invitation with a joke. Nothing goes to a real chat.</p>
         <button type="button" disabled={busy} onClick={() => PAIR.forEach((msg, i) => void run(String(i), msg))}>
+          <span aria-hidden="true">⇄</span>
           {PAIR.some((_, i) => checks[i]?.status === "loading") ? "Checking…" : "Compare both"}
         </button>
       </div>
@@ -128,7 +128,7 @@ export function BrainPlayground() {
         {PAIR.map((msg, i) => (
           <article key={msg} className="card" aria-label={i ? "Small talk" : "Dinner plan"}>
             <button className="prompt" type="button" disabled={busy} onClick={() => void run(String(i), msg)}>
-              <span>{i ? "Small talk" : "Dinner plan"} <span aria-hidden="true">▶</span></span>
+              <span>{i ? "Small talk" : "Dinner plan"} <span className="play" aria-hidden="true">▶</span></span>
               <b>{msg}</b>
             </button>
             {checks[i] == null && <p className="expect">Expected · <strong>{i ? "Stay quiet" : "Speak"}</strong></p>}
