@@ -4,7 +4,7 @@ import { CONFIDENCE_THRESHOLD, type BrainOutput, type FinalDecision } from "@/li
 import type { NebiusTelemetryJson } from "@/lib/nebius/badge-helper";
 import { NebiusModelBadge } from "./NebiusModelBadge";
 
-const PAIR = ["@Rally dinner this Friday? 4 of us", "lol did you see that video"];
+const PAIR = ["@Rally dinner tomorrow at 6 or 7 PM?", "lol did you see that video"];
 const EXAMPLES = ["Rally 周六带娃去公园还是吃早茶？", "anyone free sat for brunch?"];
 
 interface Result {

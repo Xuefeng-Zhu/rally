@@ -10,7 +10,7 @@ describe("Rally companion page", () => {
     const html = renderToStaticMarkup(createElement(Home));
     expect(html).toMatch(/href="\/" target="_blank" rel="noopener noreferrer"/);
     expect(html).toContain("Compare both");
-    expect(html).toContain("@Rally dinner this Friday?");
+    expect(html).toContain("@Rally dinner tomorrow at 6 or 7 PM?");
     expect(html).toContain("lol did you see that video");
     expect(html).toContain("Expected · <strong>Speak</strong>");
     expect(html).toContain("Expected · <strong>Stay quiet</strong>");
