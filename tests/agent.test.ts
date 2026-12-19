@@ -105,6 +105,28 @@ describe("end-to-end loop (mock Linq + mock LLM)", () => {
     expect(sent[0].value).not.toMatch(/https?:/);
   });
 
+  it("keeps a direct chat and its mirror 1:1 across a reminder check and a numbered vote", async () => {
+    const { linq, polls } = fakeLinq();
+    const deps: AgentDeps = {
+      linq,
+      now: () => Date.parse("2026-12-18T20:00:00Z"),
+      llm: llm({
+        should_speak: true, action: "propose_options", reply: "Pick a time", topic: "Dinner",
+        options: [{ label: "Sat 6pm" }, { label: "Sat 7pm", start_iso: "2026-12-19T19:00:00-08:00" }],
+      }),
+    };
+    const { planId } = await handleInbound(parseMessageReceived(evt("Dinner Saturday?", A, false))!, deps);
+    expect(planId).toBeTruthy();
+    await tick(deps, [planId!]);
+    expect((await getKV().get<{ isGroup: boolean }>("chat:chat-1"))?.isGroup).toBe(false);
+    await handleInbound(parseMessageReceived(evt("2", A, false))!, deps);
+    expect((await loadPlan(planId))?.lockedOption).toBe(1);
+    expect(polls).toHaveLength(0);
+    const turns = await lastTurns(5);
+    expect(turns.every(turn => !turn.group)).toBe(true);
+    expect(turns.at(-1)?.text).toContain("[link]");
+  });
+
   it("duplicate webhook deliveries are processed once", async () => {
     const { linq, sent } = fakeLinq();
     const deps: AgentDeps = { linq, llm: llm({ should_speak: true, action: "reply", reply: "hi!" }) };

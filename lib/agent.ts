@@ -178,6 +178,8 @@ export async function handleInbound(msg: InboundMessage, deps: AgentDeps, starte
   if (deps.ping) await Promise.allSettled([deps.ping(msg.sender)]);
 
   const chat = await loadChat(msg.chatId, msg.isGroup, localDay(env.timezone, new Date(now)));
+  // Only inbound chat metadata can correct the stored type. Reminder checks have no such metadata.
+  chat.isGroup = msg.isGroup;
   if (!chat.knownHandles.includes(msg.sender)) chat.knownHandles.push(msg.sender);
   if (msg.service) chat.service = msg.service;
   const who = personId(msg.sender);

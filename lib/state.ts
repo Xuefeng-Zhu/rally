@@ -46,9 +46,8 @@ export function blankChat(chatId: string, isGroup: boolean, day: string): ChatSt
   return { chatId, isGroup, lang: "en", outboundCount: 0, muted: false, day, proactiveToday: 0, totalToday: 0, spokenTopics: [], knownHandles: [], history: [] };
 }
 
-export async function loadChat(chatId: string, isGroup: boolean, day: string): Promise<ChatState> {
-  const c = (await getKV().get<ChatState>(`chat:${chatId}`)) ?? blankChat(chatId, isGroup, day);
-  c.isGroup = isGroup || c.isGroup;
+export async function loadChat(chatId: string, defaultIsGroup: boolean, day: string): Promise<ChatState> {
+  const c = (await getKV().get<ChatState>(`chat:${chatId}`)) ?? blankChat(chatId, defaultIsGroup, day);
   if (c.day !== day) Object.assign(c, { day, proactiveToday: 0, totalToday: 0, spokenTopics: [] });
   const cutoff = Date.now() - HISTORY_TTL_MS;
   c.history = c.history.filter((h) => h.at >= cutoff).slice(-30);
