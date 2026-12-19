@@ -8,7 +8,8 @@
  *   any active state ──cancel──▶ cancelled        (reminded/cancelled ──propose──▶ collecting: new plan)
  */
 export type PlanStatus = "idle" | "collecting" | "nudging" | "locked" | "reminded" | "cancelled";
-export type RSVP = "in" | "out";
+// Keep v3 answers valid. An object represents one confirmed member bringing guests.
+export type RSVP = "in" | "out" | { guests: number };
 export type VoteMode = "poll" | "numbered";
 
 export interface PlanOption {

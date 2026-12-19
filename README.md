@@ -22,7 +22,7 @@ Built for Merry Shipmas 2026: **Linq "One Text Away"** (main challenge) + **Nebi
 
 ### RSVP and headcount
 
-When a time locks, Rally sends the calendar link and asks for **IN** or **OUT**. A vote selects a time. Attendance starts pending until each person responds. Send the opposite answer to change your RSVP. **Rally headcount** shows attending, declined and pending totals. **Rally status** includes the time and calendar link as well. Chinese commands include **参加**, **不参加** and **Rally 人数**.
+When a time locks, Rally sends the calendar link and asks for **IN** or **OUT**. A vote selects a time. Attendance starts pending until each person responds. Send **IN +2** for yourself and two guests. The number after the plus sign counts extra guests (0–99). A new answer replaces your previous one. **IN** or **IN +0** means coming alone, and **OUT** removes your guests too. Guests count toward party size without adding voters or pending replies. For example, **IN +2** and **IN +1** give a party of five. The same syntax works in Chinese with **参加 +2**. **Rally headcount** shows the party size, including guests, plus declined and pending replies. **Rally status** includes the time and calendar link as well. Chinese commands include **参加**, **不参加** and **Rally 人数**.
 
 This works in a single iMessage chat or across linked chats. A normalized phone counts once, including when it participates through both apps. Each change sends totals to connected chats, subject to mute, message caps and the WhatsApp reply window. Repeating an answer only acknowledges it in the originating chat. RSVP commands and totals bypass the model and public mirror. Leaving the last chat for an identity removes it from the headcount. Cancelling closes responses.
 

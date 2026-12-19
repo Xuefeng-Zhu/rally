@@ -4,7 +4,7 @@ import { env } from "./env";
 import { getKV } from "./store";
 import { loadPlan, type ChatState } from "./state";
 import * as P from "./plan";
-import { attendanceLine, canRSVP, parseRSVP, respond, rsvpPrompt } from "./rsvp";
+import { attendanceLine, canRSVP, parseRSVP, respond, rsvpLabel, rsvpPrompt, guestHelp } from "./rsvp";
 import { isMuteCommand, isUnmuteCommand } from "./policy";
 import { formatWhen } from "./time";
 import { WINDOW_MS } from "./whatsapp";
@@ -107,6 +107,7 @@ export async function bridgeMessage(chat: ChatState, msg: InboundMessage, plan: 
   const reply = async (text: string, decision = "bridge") => { await send(chat.chatId, text); return decision; };
   if (answer) {
     if (!plan) return reply("Start or join a plan first. RSVP opens after the vote.");
+    if (answer === "invalid") return reply(guestHelp(plan));
     if (answer === "count") {
       if (!canRSVP(plan)) return reply(plan.status === "cancelled" ? "This plan has been cancelled." : "RSVP opens when the plan locks.");
       return reply(plan.topic + "\n" + attendanceLine(plan) + "\n" + rsvpPrompt(plan), "headcount");
@@ -114,7 +115,8 @@ export async function bridgeMessage(chat: ChatState, msg: InboundMessage, plan: 
     const updated = await changePlan(plan.id, p => respond(p, chat.chatId, who, answer, now));
     if (typeof updated === "string") return reply(updated);
     const tally = updated.topic + "\n" + attendanceLine(updated);
-    const ack = updated.lang === "zh" ? (answer === "in" ? "已确认参加。" : "已确认不参加。") : "RSVP recorded: " + answer.toUpperCase() + ".";
+    const label = rsvpLabel(answer, updated.lang);
+    const ack = updated.lang === "zh" ? `已确认${label}。` : `RSVP recorded: ${label}.`;
     // Only aggregate totals travel to other rooms. No identities or raw replies.
     await Promise.all([
       send(chat.chatId, ack + "\n" + tally),

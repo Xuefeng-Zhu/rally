@@ -41,7 +41,7 @@ export default function Home() {
         <div className="pitch">
           <h1>{bridge ? <>Different chats.<br/><em>One plan.</em></> : <>Group chats.<br/><em>Real plans.</em></>}</h1>
           <p>Your AI group planner for <strong className="imessage">iMessage</strong>{bridge && <> and <strong className="whatsapp">WhatsApp</strong></>}.</p>
-          <p className="intro">From weekend hikes to family dinners, friends vote and RSVP in their own chat. Rally sends everyone the same calendar link and keeps a running headcount.</p>
+          <p className="intro">From weekend hikes to family dinners, friends vote and RSVP in their own chat. Rally sends everyone the same calendar link and counts the whole party, including guests.</p>
           <div className="actions">
             {phone && <a className="cta" href={`sms:${phone}?&body=START`}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -73,12 +73,12 @@ export default function Home() {
           {bridge ?
             <li><h3>Invite your friends</h3>Before voting, send <b>Rally share</b>. Share the private code with a friend. They send <b>JOIN</b> and the code to Rally on WhatsApp.</li> :
             <li><h3>Bring the group in</h3>Tap your iMessage group name, choose <b>Add Contact</b> and add Rally to start a group vote.</li>}
-          <li><h3>Vote, then RSVP</h3>Vote by number or in the group poll. Once Rally sends the winning time and calendar link, reply <b>IN</b> or <b>OUT</b>.</li>
+          <li><h3>Vote, then RSVP</h3>Vote by number or in the group poll. When the time is set, reply <b>IN</b> for yourself, <b>IN +1</b> for two or <b>OUT</b> to decline.</li>
         </ol>
         {bridge && <p className="sandbox">WhatsApp is limited to the linked sandbox phone. You can try iMessage or the browser demo independently.</p>}
         <details>
           <summary>How many people are coming?</summary>
-          <p>Send <b>Rally headcount</b> for the latest totals. Everyone starts as pending, even if they voted. Reply <b>IN</b> to confirm or <b>OUT</b> to decline. Change your answer anytime by sending the other reply. Rally updates the count in each connected chat.</p>
+          <p>Send <b>Rally headcount</b> to see the party size and pending replies. Voting picks the time. Your RSVP tells Rally how many seats you need. For example, <b>IN +2</b> counts you and two guests. Send <b>IN +1</b> to bring just one guest, <b>IN</b> to come alone or <b>OUT</b> to remove your whole party. Each reply replaces your last one.</p>
         </details>
         <details>
           <summary>How do I use Rally in a group?</summary>

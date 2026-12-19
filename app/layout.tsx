@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Rally · One plan across iMessage and WhatsApp",
-  description: "Plan hikes, dinners, movies and road trips across iMessage and WhatsApp. Vote on a time, get a shared calendar link and RSVP right in your chat.",
+  description: "Plan hikes, dinners, movies and road trips across iMessage and WhatsApp. Vote on a time, get a shared calendar link and RSVP with guests for a shared headcount.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

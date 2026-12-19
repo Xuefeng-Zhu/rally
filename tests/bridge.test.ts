@@ -8,6 +8,7 @@ import { GET as calendar } from "@/app/api/ics/[planId]/route";
 import { POST as waHook } from "@/app/api/whatsapp/webhook/route";
 import { POST as imHook } from "@/app/api/linq/webhook/route";
 import { signStandardWebhook } from "@/lib/signature";
+import { parseRSVP } from "@/lib/rsvp";
 import { randomUUID } from "node:crypto";
 
 const tasks: Array<() => Promise<void>> = [];
@@ -310,4 +311,94 @@ it("does not carry attendance into a new plan",async()=>{
   await apple("Rally headcount");
   expect(last()).toContain("0 attending · 0 declined · 1 pending");
   expect((await loadPlan(planId))?.rsvps).toBeUndefined();
+});
+
+it("counts guests across chats, replaces an answer and preserves vote and calendar privacy",async()=>{
+  const {planId,join}=await start();
+  await whats(join);
+  await apple("IN +2");
+  expect(last()).toContain("RSVP opens");
+  await apple("2"); await whats("2");
+  expect(last()).toContain("IN +1");
+  const locked=await loadPlan(planId);
+  const turns=await lastTurns(20);
+  await apple("IN +2");
+  expect(last()).toContain("RSVP recorded: IN +2");
+  expect(last("wa:same")).toContain("Party of 3 (1 confirmed + 2 guests)\n0 declined · 1 pending");
+  expect(last("wa:same")).not.toMatch(/IN \+2|1202555/);
+  await whats("in+1");
+  for (const id of ["same","wa:same"]) expect(last(id)).toContain("Party of 5 (2 confirmed + 3 guests)\n0 declined · 0 pending\nEveryone has replied.");
+  const messages=inbox.same.length;
+  await whats("Rally RSVP IN + 1!");
+  expect(last("wa:same")).toContain("Already marked IN +1.");
+  expect(inbox.same).toHaveLength(messages);
+  await whats("参加＋2");
+  await apple("Rally headcount");
+  expect(last()).toContain("Party of 6 (2 confirmed + 4 guests)");
+  await whats("Rally status");
+  expect(last("wa:same")).toContain("Party of 6");
+  expect(last("wa:same")).toContain("/api/ics/"+planId);
+  await whats("OUT");
+  expect(last()).toContain("Party of 3 (1 confirmed + 2 guests)\n1 declined · 0 pending");
+  await apple("IN");
+  expect(last("wa:same")).toContain("1 attending · 1 declined · 0 pending");
+  expect((await loadPlan(planId))?.votes).toEqual(locked?.votes);
+  expect((await loadPlan(planId))?.participants).toEqual(locked?.participants);
+  const file=await calendar(new Request("https://rally.example"),{params:Promise.resolve({planId})});
+  expect(await file.text()).not.toMatch(/guests|attending|1202555|RSVP|Party of/);
+  expect(await lastTurns(20)).toEqual(turns);
+});
+
+it("private validation keeps a malformed guest count from editing attendance or entering the feed",async()=>{
+  const {planId,join}=await start(); await whats(join); await apple("Rally lock 1");
+  await whats("IN +1");
+  const before=await loadPlan(planId);
+  const turns=await lastTurns(20);
+  const n=inbox.same.length;
+  for(const bad of ["IN +","Rally IN +100","IN -1","IN +1.5","OUT +2","IN +two","IN +2 +3"]){
+    await whats(bad);
+    expect(last("wa:same")).toContain("0–99 guests");
+  }
+  expect(await loadPlan(planId)).toEqual(before);
+  expect(inbox.same).toHaveLength(n);
+  expect(await lastTurns(20)).toEqual(turns);
+  await whats("IN +0");
+  expect(last()).toContain("1 attending · 0 declined · 1 pending");
+});
+
+it("preserves concurrent parties, counts a guest only once and removes guests on departure",async()=>{
+  const {planId,join}=await start();await whats(join);await apple("Rally lock 1");
+  const event=parseWhatsApp(wa("IN +1"))!;
+  await Promise.all([apple("IN +2"),handleInbound(event,deps)]);
+  expect((await handleInbound(event,deps)).decision).toBe("duplicate event");
+  await apple("Rally headcount");
+  expect(last()).toContain("Party of 5 (2 confirmed + 3 guests)");
+  await whats("Rally leave");
+  expect(last()).toContain("Party of 3 (1 confirmed + 2 guests)");
+  expect((await loadPlan(planId))?.rsvps).toEqual({"+12025550111":{guests:2}});
+  await apple("Rally cancel");await apple("IN +3");
+  expect(last()).toContain("cancelled");
+});
+
+it("replaces guests when one phone switches channels and supports native iMessage group plans",async()=>{
+  const {join}=await start();
+  const same=(text:string)=>whats(text,"guest","12025550111");
+  await same(join); await apple("1"); await apple("IN +2"); await same("IN +1");
+  expect(last()).toContain("Party of 2 (1 confirmed + 1 guest)");
+  await same("Rally leave");await apple("Rally headcount");
+  expect(last()).toContain("Party of 2");
+  await apple("Rally cancel");
+  await apple("Rally dinner Saturday?",true);
+  await apple("2",true);
+  await handlePollVote({chatId:"same",eventId:"v4-native-poll",messageId:"poll",optionId:"1",voter:"+12025550113",op:"add"},deps);
+  await apple("IN +1",true);
+  expect(last()).toContain("Party of 2 (1 confirmed + 1 guest)\n0 declined · 1 pending");
+});
+
+it("recognizes only explicit guest replies and keeps normal conversation quiet",()=>{
+  expect(parseRSVP("IN +99")).toEqual({guests:99});
+  expect(parseRSVP("参加 +0")).toBe("in");
+  for (const text of ["in-person dinner", "out-of-town guests", "in for dinner", "Anyone bringing a +1?"]) {
+    expect(parseRSVP(text)).toBeNull();
+  }
 });
