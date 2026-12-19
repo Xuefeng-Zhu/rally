@@ -21,6 +21,17 @@ describe("Rally companion page", () => {
     expect(html).not.toContain("Model confidence");
   });
 
+  it("offers four example activities without requiring the WhatsApp bridge", () => {
+    vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET", "");
+    const page = renderToStaticMarkup(createElement(Home));
+    expect(page).toContain("Choose an example plan");
+    for (const label of ["Hike", "Dinner", "Movies", "Road trip"]) {
+      expect(page).toContain(`</svg>${label}</button>`);
+    }
+    expect(page).toContain("Hike at 10 AM");
+    expect(page).not.toContain("WhatsApp");
+  });
+
   it("offers the sharing instructions only for a configured bridge and identifies the sandbox limit", () => {
     for (const name of ["LINQ_API_KEY", "LINQ_WEBHOOK_SECRET", "LINQ_WHATSAPP_API_KEY", "PUBLIC_BASE_URL"]) {
       vi.stubEnv(name, "test-only");
@@ -29,6 +40,10 @@ describe("Rally companion page", () => {
     expect(renderToStaticMarkup(createElement(Home))).not.toContain("Rally share");
     vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET", "test-only");
     const ready = renderToStaticMarkup(createElement(Home));
+    expect(ready).toContain("Different chats.");
+    expect(ready).toContain("One plan.");
+    expect(ready).toContain("iMessage");
+    expect(ready).toContain("WhatsApp");
     expect(ready).toContain("Rally share");
     expect(ready).toContain("linked sandbox phone");
     expect(ready).not.toContain("test-only");

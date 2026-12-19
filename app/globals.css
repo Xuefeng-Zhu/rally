@@ -39,8 +39,11 @@ nav a,footer a,.cta { text-decoration:none; }
 .nav-demo span,.text-link span { margin-left:6px; }
 .nav-demo:hover { background:var(--ink); color:white; border-color:var(--ink); }
 
-.hero { display:grid; grid-template-columns:54% 46%; align-items:center; padding:clamp(30px,3.5vw,56px) 0 clamp(42px,5vw,72px); }
-.pitch > p:first-of-type { max-width:490px; font-size:clamp(17px,1.4vw,19px); margin-top:23px; text-wrap:pretty; }
+.hero { display:grid; grid-template-columns:54% 46%; align-items:center; padding:clamp(26px,2.4vw,40px) 0 clamp(38px,3.8vw,60px); }
+.pitch > p:first-of-type { color:var(--ink); font-size:clamp(17px,1.45vw,20px); font-weight:550; margin-top:23px; text-wrap:balance; }
+.imessage { color:#225fbc; }
+.whatsapp { color:#087846; }
+.intro { max-width:min(500px,93%); font-size:clamp(16px,1.31vw,18px); margin-top:11px; text-wrap:pretty; }
 .actions { margin-top:30px; gap:17px 26px; flex-wrap:wrap; }
 .cta { padding:16px 24px; box-shadow:0 4px 0 #0a251d; }
 .cta:hover { box-shadow:0 6px 0 #0a251d; }
@@ -48,6 +51,12 @@ nav a,footer a,.cta { text-decoration:none; }
 .phone { font-size:14px; margin-top:20px; }
 .phone span { margin:0 5px; }
 
+.examples { width:100%; min-width:0; }
+.choices { display:flex; align-items:center; justify-content:center; gap:clamp(4px,.5vw,9px); margin-top:9px; }
+.choices button { gap:.42em; background:transparent; border:1px solid transparent; color:var(--ink); font-size:clamp(13px,1.05vw,15px); padding:.62em .88em; white-space:nowrap; }
+.choices svg { width:1.3em; height:1.3em; }
+.choices button:hover:enabled { background:#f4eedb; }
+.choices button[aria-pressed=true],.choices button[aria-pressed=true]:hover { background:#ffdb99; border-color:var(--ink); box-shadow:0 2px var(--ink); }
 .scene { position:relative; isolation:isolate; width:100%; aspect-ratio:1.15; font-size:clamp(14px,1.27vw,17px); }
 .scene svg { position:absolute; width:97%; left:2%; top:1%; z-index:-1; }
 .note,figcaption { position:absolute; font-weight:700; width:max-content; }
@@ -61,7 +70,7 @@ figcaption { right:3%; bottom:7%; padding:.7em 1.1em; background:var(--ink); bor
 figcaption span { color:var(--ink); background:#c5ec99; width:1.45em; text-align:center; border-radius:50%; line-height:1.45; }
 @media(prefers-reduced-motion:no-preference) {
   html { scroll-behavior:smooth; }
-  .note, figcaption, .verdict { animation:arrive .42s ease-out backwards; }
+  .scene svg, .note, figcaption, .verdict { animation:arrive .42s ease-out backwards; }
   .note-next { animation-delay:.18s; }
   figcaption { animation-delay:.4s; }
   @keyframes arrive { from { opacity:0; translate:0 8px; } }
@@ -135,6 +144,10 @@ footer .brand { font-size:26px; }
 footer .brand svg { width:30px; height:30px; }
 footer a { font-weight:650; }
 
+@media(min-width:761px) and (max-width:1100px), (max-width:480px) {
+  .choices button { flex-direction:column; padding:7px 4px; flex:1; font-size:13px; line-height:1.25; border-radius:14px; }
+  .choices svg { width:21px; height:21px; }
+}
 @media(max-width:1000px) {
   .wrap { width:92%; }
   .scene { font-size:1.52vw; }
@@ -152,14 +165,17 @@ footer a { font-weight:650; }
   .brand svg { width:34px; height:34px; }
   .nav-demo { padding:7px 14px; font-size:13px; }
   .hero,.live { display:flex; flex-direction:column; gap:24px; }
-  .hero { padding:38px 0 22px; }
+  .hero { padding:31px 0 30px; gap:19px; }
   .pitch { width:100%; }
   h1 { font-size:clamp(38px,10.5vw,65px); }
   .pitch > p:first-of-type { max-width:100%; font-size:16px; margin-top:16px; }
   .actions { margin-top:21px; font-size:14px; }
   .cta { padding:13px 16px; gap:7px; }
   .phone { font-size:13px; margin-top:15px; }
-  .scene { width:min(100%,410px); font-size:min(3.38vw,15px); }
+  .intro { max-width:100%; margin-top:7px; font-size:15px; }
+  .examples { max-width:420px; }
+  .scene { font-size:min(3.38vw,15px); }
+  .choices { margin-top:4px; }
   .demo-head { margin:10px 0 16px; }
   #test h2 { padding-right:0; }
   .demo-head button { position:static; width:100%; margin-top:18px; }
@@ -190,6 +206,7 @@ footer a { font-weight:650; }
   .expect strong { display:block; }
 }
 @media(max-width:359px) {
+  .choices button { font-size:12px; }
   .pair { grid-template-columns:1fr; }
   .tester form { flex-direction:column; border-radius:20px; }
 }

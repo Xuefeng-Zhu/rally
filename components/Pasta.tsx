@@ -1,5 +1,4 @@
-// A little table for two. The sample chat is static and never touches live data.
-function Pasta() {
+export function Pasta() {
   return (
     <svg viewBox="0 0 480 425" fill="none" stroke="#163e33" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <defs>
@@ -68,16 +67,5 @@ function Pasta() {
         <path d="M121 343L142 347"/>
       </g>
     </svg>
-  );
-}
-
-export function DinnerScene({ bridge }: { bridge: boolean }) {
-  return (
-    <figure className="scene" aria-label="Example dinner vote">
-      <Pasta />
-      <div className="note note-first"><small>iMessage</small>Dinner at 6 or 7?</div>
-      <div className="note note-next"><small>{bridge ? "WhatsApp" : "iMessage"}</small>7 works for me!</div>
-      <figcaption><span aria-hidden="true">✓</span> Dinner at 7 PM</figcaption>
-    </figure>
   );
 }

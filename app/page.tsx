@@ -1,7 +1,7 @@
 import { env } from "@/lib/env";
 import { LiveMirror } from "@/components/LiveMirror";
 import { BrainPlayground } from "@/components/BrainPlayground";
-import { DinnerScene } from "@/components/DinnerScene";
+import { ActivityScenes } from "@/components/ActivityScenes";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +39,9 @@ export default function Home() {
 
       <header className="wrap hero">
         <div className="pitch">
-          <h1>{bridge ? <>Two chats.<br/>One <em>dinner plan.</em></> : <>Plans that<br/><em>actually happen.</em></>}</h1>
-          <p>{bridge
-            ? "Pick a time in iMessage and WhatsApp. Rally sends the calendar link and counts who’s coming as friends reply IN or OUT."
-            : "Plan dinner in iMessage. Vote on a time, get a calendar link and reply IN or OUT for an automatic headcount."}</p>
+          <h1>{bridge ? <>Different chats.<br/><em>One plan.</em></> : <>Group chats.<br/><em>Real plans.</em></>}</h1>
+          <p>Your AI group planner for <strong className="imessage">iMessage</strong>{bridge && <> and <strong className="whatsapp">WhatsApp</strong></>}.</p>
+          <p className="intro">From weekend hikes to family dinners, everyone votes and RSVPs in their own chat. Rally shares one calendar link and keeps a running headcount.</p>
           <div className="actions">
             {phone && <a className="cta" href={`sms:${phone}?&body=START`}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -54,7 +53,7 @@ export default function Home() {
           </div>
           {phone && <p className="phone">{prettyPhone(phone)} <span>·</span> No sign-up needed</p>}
         </div>
-        <DinnerScene bridge={bridge} />
+        <ActivityScenes bridge={bridge} />
       </header>
 
       <section id="test" aria-labelledby="tester-title">
@@ -68,11 +67,11 @@ export default function Home() {
 
       <section id="share" className="wrap guide">
         <div className="eyebrow">How it works</div>
-        <h2>From a text to a table.</h2>
+        <h2>From group chat to calendar.</h2>
         <ol className="steps">
-          <li><h3>Pick a couple of times</h3>Text <b>START</b> in iMessage. Then ask “Rally, dinner tomorrow at 6 or 7?”</li>
+          <li><h3>Pick a couple of times</h3>Text <b>START</b> in iMessage. Then ask “Rally, hike Saturday at 9 or 10 AM?”</li>
           {bridge ?
-            <li><h3>Invite your friends</h3>Before voting, send <b>Rally share</b>. Your friend sends <b>JOIN</b> and the private code to Rally on WhatsApp.</li> :
+            <li><h3>Invite your friends</h3>Before voting, send <b>Rally share</b>. Share the private code with a friend. They send <b>JOIN</b> and the code to Rally on WhatsApp.</li> :
             <li><h3>Bring the group in</h3>Tap your iMessage group name, choose <b>Add Contact</b> and add Rally to start a group vote.</li>}
           <li><h3>Vote, then RSVP</h3>Vote by number or in the group poll. Once Rally sends the winning time and calendar link, reply <b>IN</b> or <b>OUT</b>.</li>
         </ol>
@@ -83,7 +82,7 @@ export default function Home() {
         </details>
         <details>
           <summary>How do I use Rally in a group?</summary>
-          <p>Text START to Rally first. In iMessage, tap your group name, choose Add Contact and add Rally’s number. Ask “Rally, dinner this Friday?” or “Rally 周五吃饭？” Rally suggests options, nudges missing voters and reminds the group on the day.</p>
+          <p>Text START to Rally first. In iMessage, tap your group name, choose Add Contact and add Rally’s number. Ask “Rally, movie night this Friday?” or “Rally 周五看电影？” Rally suggests options, nudges missing voters and reminds the group on the day.</p>
         </details>
         <details>
           <summary>Can I mute Rally?</summary>

@@ -5,7 +5,7 @@ import type { NebiusTelemetryJson } from "@/lib/nebius/badge-helper";
 import { NebiusModelBadge } from "./NebiusModelBadge";
 
 const PAIR = ["@Rally dinner tomorrow at 6 or 7 PM?", "lol did you see that video"];
-const EXAMPLES = ["Rally 周六带娃去公园还是吃早茶？", "anyone free sat for brunch?"];
+const EXAMPLES = ["Rally 周六下午三点还是五点看电影？", "Rally, hike Saturday at 9 or 10 AM?"];
 
 interface Result {
   source: "nebius" | "policy" | "fallback";
@@ -118,7 +118,7 @@ export function BrainPlayground() {
   return (
     <div className="tester">
       <div className="demo-head">
-        <p>Compare a dinner invitation with a joke. Nothing goes to a real chat.</p>
+        <p>Compare a plan with casual conversation. Nothing goes to a real chat.</p>
         <button type="button" disabled={busy} onClick={() => PAIR.forEach((msg, i) => void run(String(i), msg))}>
           <span aria-hidden="true">⇄</span>
           {PAIR.some((_, i) => checks[i]?.status === "loading") ? "Checking…" : "Compare both"}
