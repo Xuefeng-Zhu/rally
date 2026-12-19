@@ -31,6 +31,11 @@ export class MemoryKV implements KV {
     await this.set(key, value, opts);
     return true;
   }
+  async compareAndSet<T>(key: string, before: T, after: T, ttlSec: number): Promise<boolean> {
+    if (this.alive(key)?.v !== JSON.stringify(before)) return false;
+    await this.set(key, after, { ttlSec });
+    return true;
+  }
   async keys(prefix: string): Promise<string[]> {
     return [...this.data.keys()].filter((k) => k.startsWith(prefix) && this.alive(k));
   }

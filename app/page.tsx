@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { LiveMirror } from "@/components/LiveMirror";
 import { BrainPlayground } from "@/components/BrainPlayground";
 
@@ -22,6 +23,18 @@ export default function Home() {
         </a>
         <div className="sub">One tap opens iMessage. No app, no login, no sign-up form.</div>
       </div>
+
+      {env.bridgeReady && (
+        <section>
+          <h2>One vote across iMessage and WhatsApp</h2>
+          <ol className="steps">
+            <li>Ask Rally for options, then send <b>Rally share</b> before voting.</li>
+            <li>Send the private invite to your friends. Each friend messages Rally with <b>JOIN</b> and the code. WhatsApp is currently limited to the linked sandbox phone.</li>
+            <li>Once everyone has joined, reply with a number. Rally sends the winning time and the same calendar file to each chat.</li>
+          </ol>
+          <p>Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. For direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn it off with <b>Rally chat off</b>.</p>
+        </section>
+      )}
 
       <section id="test">
         <h2>Test the brain</h2>
@@ -58,7 +71,7 @@ export default function Home() {
       </section>
 
       <footer>
-        Built on Linq (iMessage) and open models on Nebius Token Factory. Mirror shows hashed ids only; phone numbers and names never leave the server.
+        Built on Linq (iMessage) and open models on Nebius Token Factory. The public mirror redacts contact details and omits shared-plan commands and forwarded messages.
         {" "}<a href="/api/health">/api/health</a> · <a href="/api/turns">/api/turns</a> · POST /api/brain
       </footer>
     </main>

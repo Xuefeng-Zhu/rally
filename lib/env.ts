@@ -1,5 +1,8 @@
 // Central place for configuration. Every value comes from the environment; nothing secret is committed.
 export const env = {
+  get waKey() { return process.env.LINQ_WHATSAPP_API_KEY || ""; },
+  get waSecret() { return process.env.LINQ_WHATSAPP_WEBHOOK_SECRET || ""; },
+  get bridgeReady() { return Boolean(env.waKey && env.waSecret && env.linqApiKey && env.linqWebhookSecret && env.publicBaseUrl); },
   get linqApiKey() { return process.env.LINQ_API_KEY || ""; },
   get linqApiBase() { return (process.env.LINQ_API_BASE || "https://api.linqapp.com/api/partner/v3").replace(/\/+$/, ""); },
   get linqWebhookSecret() { return process.env.LINQ_WEBHOOK_SECRET || ""; },

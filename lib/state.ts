@@ -24,6 +24,7 @@ export interface ChatState {
   history: HistoryLine[];
   planId?: string;
   service?: string;
+  lastInboundAt?: number;
 }
 
 export interface Turn {
@@ -88,7 +89,7 @@ export async function getBadge(): Promise<(NebiusTelemetryJson & { at: string })
 
 /** Webhook idempotency (Linq is at-least-once): true the first time an event id is seen. */
 export async function firstTimeEvent(eventId: string): Promise<boolean> {
-  return getKV().setNX(`evt:${eventId}`, 1, { ttlSec: 2 * 3600 });
+  return getKV().setNX(`evt:${eventId}`, 1, { ttlSec: 48 * 3600 });
 }
 
 export async function recordLatency(ms: number): Promise<void> {

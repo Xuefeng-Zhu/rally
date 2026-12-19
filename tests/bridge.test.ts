@@ -1,0 +1,189 @@
+import { it, expect, vi, beforeEach, afterEach } from "vitest";
+import { handleInbound, handlePollVote, parseMessageReceived, tick, type AgentDeps } from "@/lib/agent";
+import { parseWhatsApp, sendWhatsApp } from "@/lib/whatsapp";
+import { getKV, setKV } from "@/lib/store";
+import { MemoryKV } from "@/lib/store/memory";
+import { lastTurns, loadPlan } from "@/lib/state";
+import { GET as calendar } from "@/app/api/ics/[planId]/route";
+import { POST as waHook } from "@/app/api/whatsapp/webhook/route";
+import { POST as imHook } from "@/app/api/linq/webhook/route";
+import { signStandardWebhook } from "@/lib/signature";
+import { randomUUID } from "node:crypto";
+
+const tasks: Array<() => Promise<void>> = [];
+vi.mock("next/server", () => ({ after: (job: () => Promise<void>) => tasks.push(job) }));
+const imKey = "whsec_" + Buffer.from("imessage-test").toString("base64");
+const waKey = "whsec_" + Buffer.from("whatsapp-test").toString("base64");
+const date = Date.parse("2026-12-19T01:00:00Z");
+let now = date;
+const proposal = {
+  should_speak: true, action: "propose_options", topic: "Dinner", reply: "Which time?",
+  options: [{label: "Sat 6pm", start_iso:"2026-12-19T18:00:00-08:00"},
+    {label:"Sat 7pm",start_iso:"2026-12-19T19:00:00-08:00",place:"Garden"}],
+};
+const im = (text: string, group=false) => ({
+  event_type:"message.received", event_id:randomUUID(),
+  data:{chat:{id:"same",is_group:group},sender_handle:{handle:"+12025550111"},service:"iMessage",parts:[{type:"text",value:text}]}
+});
+const wa = (body:string, id="same", customer="12025550112") => ({
+  type:"message.received",id:randomUUID(),timestamp:new Date(now).toISOString(),
+  data:{customer,customer_kind:"phone_number",chat_id:id,message:{direction:"inbound",from:"15555550123",chat_id:id,
+    created_at:new Date(now).toISOString(),parts:[{type:"text",body}]}}
+});
+const inbox: Record<string,string[]> = {};
+const record = (id:string,text:string) => { (inbox[id] ??= []).push(text); };
+const last = (id="same") => inbox[id].at(-1)!;
+const deps: AgentDeps = {
+  now:()=>now,
+  linq:{
+    sendText: async(id,p)=>{record(id,typeof p==="string"?p:p.value);return null;},
+    createPoll:async (id,options)=>({chat_id:id,message_id:"poll",poll:{total_voters:0,options:options.map((text,i)=>({option_id:String(i),text}))}}),
+    getChat:async id=>({id,is_group:true,service:"iMessage",handles:[{handle:"+12025550111"},{handle:"+12025550113"}]}),
+    startTyping:async()=>{},createChat:async()=>({}),
+  },
+  whatsapp:async(id,text)=>record(id,text),
+  llm:async()=>({text:JSON.stringify(proposal),telemetry:{provider:"nebius-token-factory",model:"mock",latencyMs:4,completionTokens:80,tokensPerSec:100}}),
+};
+const apple=(text:string, group=false)=>handleInbound(parseMessageReceived(im(text,group))!,deps);
+const whats=(text:string,id?:string,customer?:string)=>handleInbound(parseWhatsApp(wa(text,id,customer))!,deps);
+async function start(group=false){
+  const {planId}=await apple("Rally dinner Saturday?",group);
+  await apple("Rally share",group);
+  const join=last().match(/JOIN [A-F0-9]{12}/)![0];
+  return {planId:planId!,join};
+}
+beforeEach(()=>{
+  now=date;
+  setKV(new MemoryKV());
+  for(const k of Object.keys(inbox)) delete inbox[k];
+  vi.stubEnv("PUBLIC_BASE_URL","https://rally.example");
+  vi.stubEnv("LINQ_API_KEY","im-test");vi.stubEnv("LINQ_WEBHOOK_SECRET",imKey);
+  vi.stubEnv("LINQ_WHATSAPP_API_KEY","wa-test");vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET",waKey);
+  vi.stubEnv("MS_INGEST_KEY","");
+});
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();tasks.length=0;});
+
+it("accepts the documented event and ignores echoes, unsupported media, missing customers and wrong chat ids",()=>{
+  const e=wa("2");
+  expect(parseWhatsApp(e)).toMatchObject({chatId:"wa:same",sender:"+12025550112",text:"2",service:"WhatsApp"});
+  expect(parseWhatsApp(wa("2","same",""))).toBeNull();
+  e.data.chat_id="other";expect(parseWhatsApp(e)).toBeNull();
+  e.data.chat_id="same";e.data.message.direction="outbound";expect(parseWhatsApp(e)).toBeNull();
+  e.data.message.direction="inbound";e.data.message.parts[0].type="unsupported";expect(parseWhatsApp(e)).toBeNull();
+});
+
+it("validates signatures on separate endpoints and exercises both production transport formats",async()=>{
+  const wire: string[][]=[];
+  vi.stubEnv("NEBIUS_API_KEY","unit");vi.stubEnv("NEBIUS_MODEL_ID","mock-model");
+  vi.stubGlobal("fetch",vi.fn(async(url:string,init:RequestInit)=>{
+    if(url.includes("chat/completions")) return Response.json({choices:[{message:{content:JSON.stringify(proposal)}}]});
+    if(url.endsWith("/typing")) return Response.json({});
+    const payload=JSON.parse(String(init.body));
+    const isWa=url.includes("whatsapp.messages.");
+    wire.push([url,new Headers(init.headers).get("Authorization")!,isWa?payload.parts[0].body:payload.message.parts[0].value]);
+    return Response.json({id:"accepted"},{status:202});
+  }));
+  const deliver=async(e:object,channel:"wa"|"im",secret=channel==="wa"?waKey:imKey)=>{
+    const id=randomUUID(),ts=String(Math.floor(Date.now()/1000)),body=JSON.stringify(e);
+    const response=await (channel==="wa"?waHook:imHook)(new Request("https://rally.example",{method:"POST",body,headers:{
+      "webhook-id":id,"webhook-timestamp":ts,"webhook-signature":signStandardWebhook(secret,id,ts,body),
+    }}));
+    while(tasks.length) await tasks.shift()!();
+    return response;
+  };
+  expect((await deliver(wa("START"),"wa",imKey)).status).toBe(401);
+  expect((await deliver(im("START"),"im",waKey)).status).toBe(401);
+  now=Date.now();
+  await deliver(im("Rally dinner Saturday?"),"im");
+  await deliver(im("Rally share"),"im");
+  const join=wire.at(-1)![2].match(/JOIN [A-F0-9]{12}/)![0];
+  await deliver(wa(join),"wa");
+  await deliver(im("2"),"im");
+  const event=wa("2");
+  await deliver(event,"wa"); await deliver(event,"wa");
+  const locked=wire.filter(x=>x[2].includes("Locked"));
+  expect(locked).toHaveLength(2);
+  expect(locked.map(x=>x[0])).toContain("https://whatsapp.messages.api.linqapp.com/v1/chats/same/messages");
+  expect(locked.map(x=>x[1]).sort()).toEqual(["Bearer im-test","Bearer wa-test"]);
+  expect(locked[0][2]).toEqual(locked[1][2]);
+  const planId=locked[0][2].split("/").at(-1)!;
+  const response=await calendar(new Request("https://rally.example"),{params:Promise.resolve({planId})});
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-disposition")).toMatch(/attachment.*\.ics/);
+  const file=await response.text();
+  expect(file).toContain("DTSTART:20261220T030000Z");
+  expect(file).toContain("LOCATION:Garden");
+  expect(file).toContain("UID:"+planId+"@rally");
+  expect(JSON.stringify(await lastTurns(20))).not.toContain(join);
+});
+
+it("merges concurrent votes and sends one winner to each chat",async()=>{
+  const {planId,join}=await start();
+  await whats(join);
+  await Promise.all([apple("2"),whats("2")]);
+  expect(await loadPlan(planId)).toMatchObject({lockedOption:1,votes:{"+12025550111":[1],"+12025550112":[1]}});
+  for(const id of ["same","wa:same"]) expect(inbox[id].filter(t=>t.includes("/api/ics/"))).toHaveLength(1);
+  await whats("Rally cancel");expect(last("wa:same")).toContain("organizer");
+  await apple("Rally cancel");expect(last("wa:same")).toContain("cancelled");
+  await whats(join,"stranger","12025550199");expect(last("wa:stranger")).toContain("expired");
+});
+
+it("counts a native iMessage group vote and a WhatsApp ballot together",async()=>{
+  const {planId,join}=await start(true);
+  await whats(join);
+  await handlePollVote({chatId:"same",eventId:"poll-event",messageId:"poll",optionId:"0",voter:"+12025550113",op:"add"},deps);
+  expect((await loadPlan(planId))?.status).toBe("collecting");
+  await whats("1"); expect(last()).toContain("Locked");expect(last("wa:same")).toContain(planId);
+});
+
+it("supports a WhatsApp organizer and prevents double counting the same phone",async()=>{
+  const {planId}=await whats("Dinner Saturday?","phone","12025550111");
+  await whats("Rally share","phone","12025550111");
+  await apple(last("wa:phone").match(/JOIN [A-F0-9]{12}/)![0]);
+  await apple("2");expect((await loadPlan(planId))?.participants).toEqual(["+12025550111"]);
+  expect(last("wa:phone")).toContain("Locked");
+});
+
+it("does not relay ordinary texts, requires bilateral opt-in and keeps relays private",async()=>{
+  const {join}=await start();await whats(join);
+  await apple("Rally chat on");await apple("Rally say hello");expect(last()).toContain("No other");
+  await whats("Rally chat on");await apple("Private note");
+  expect(last("wa:same")).not.toContain("Private note");
+  await apple("Rally say see you there");expect(last("wa:same")).toContain("see you there");
+  await whats("Rally chat off");await apple("Rally say bye");expect(last()).toContain("No other");
+  const mirror=JSON.stringify(await lastTurns(20));
+  expect(mirror).not.toMatch(/JOIN|see you there|Private note/);
+});
+
+it("rejects stale and expired codes and handles guest departure",async()=>{
+  const {planId,join}=await start();const next=(await apple("Rally share"), last().match(/JOIN [A-F0-9]{12}/)![0]);
+  await whats(join);expect(last("wa:same")).toContain("expired");
+  await whats(next);await whats("Rally leave");expect((await loadPlan(planId))?.participants).toHaveLength(1);
+  now+=86400001;
+  await whats(next);expect(last("wa:same")).toContain("expired");
+});
+
+it("respects the WhatsApp reply window and recovers a calendar with status",async()=>{
+  const {planId,join}=await start();await whats(join);await whats("1");now+=86400001;
+  await apple("1");expect(last()).toContain(planId);expect(last("wa:same")).not.toContain("Locked");
+  await whats("Rally status");expect(last("wa:same")).toContain(planId);
+  await tick(deps,[planId]);
+});
+
+it("retries a transient WhatsApp failure with the same idempotency key",async()=>{
+  const fake=vi.fn().mockResolvedValueOnce(new Response(null,{status:503})).mockResolvedValueOnce(new Response(null,{status:202}));
+  vi.stubGlobal("fetch",fake);await sendWhatsApp("wa:phone","Hi");
+  expect(fake).toHaveBeenCalledTimes(2);
+  const keys=fake.mock.calls.map(c=>c[1].headers["Idempotency-Key"]);
+  expect(keys[0]).toBeTruthy();expect(keys[0]).toBe(keys[1]);
+  expect(await getKV().keys("invite:")).toHaveLength(0);
+});
+
+it("notifies the organizer of joins, honors mute, and restores shared updates",async()=>{
+  const {join}=await start(); await whats(join);
+  expect(last()).toContain("2 people");
+  await whats("Rally quiet");await apple("2");
+  expect(last("wa:same")).toContain("muted");
+  await whats("Rally back"); await apple("Rally lock 2");
+  expect(last("wa:same")).toContain("Locked");
+});

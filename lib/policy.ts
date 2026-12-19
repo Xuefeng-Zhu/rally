@@ -73,7 +73,7 @@ export function isMuteCommand(text: string): boolean {
 }
 
 export function isUnmuteCommand(text: string): boolean {
-  return /rally[\s,，:：]*(回来|醒醒|可以说话|unmute|come back|wake up|you can talk|talk again)/i.test(text);
+  return /rally[\s,，:：]*(回来|醒醒|可以说话|unmute|back\b|come back|wake up|you can talk|talk again)/i.test(text);
 }
 
 const EN_TIME = /\b(today|tonight|tomorrow|tmrw|this (?:week|weekend)|next (?:week|weekend|mon|tue|wed|thu|fri|sat|sun)\w*|mon(day)?|tues?(day)?|wed(nesday)?|thu(rs)?(day)?|fri(day)?|sat(urday)?|sun(day)?|weekend|noon|morning|afternoon|evening|\d{1,2}(:\d{2})?\s?(am|pm)|\d{1,2}:\d{2})\b/i;

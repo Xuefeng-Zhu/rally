@@ -30,6 +30,12 @@ export interface Plan {
   participants: string[];
   voteMode: VoteMode;
   pollMessageId?: string;
+  organizer?: string;
+  bridge?: {
+    code: string;
+    expires: number;
+    rooms: { id: string; voters: string[]; relay?: boolean }[];
+  };
   createdAt: number;
   updatedAt: number;
   collectingSince?: number;

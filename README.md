@@ -12,6 +12,18 @@ Built for Merry Shipmas 2026: **Linq "One Text Away"** (main challenge) + **Nebi
 - Calendar file: `GET /api/ics/{planId}`
 - Nudges and reminders: `GET /api/cron` (Bearer `CRON_SECRET`)
 
+## Share one plan between iMessage and WhatsApp
+
+1. Ask Rally for two or more times in an iMessage chat or WhatsApp DM. The organizer sends **Rally share** before anyone votes. Each invite expires in 24 hours. Sharing again replaces the previous code.
+2. Have friends DM Rally **JOIN <code>**. Treat the invite as private. Anyone with it can see the options and vote. Wait for all guests to join before voting. A plan can have up to 12 chats, including the original chat.
+3. Vote by number in either app or via the original iMessage group poll. A normalized phone counts once even if it uses both apps. A WhatsApp username has its own identity. A majority or all votes closes the poll, with ties going to the first listed winner. The organizer can also send **Rally lock 2** or **Rally cancel**.
+4. Each participating chat gets the winning option and the same calendar URL when a start time is known. **Rally status** recovers the result after a missed delivery or a closed WhatsApp reply window. **Rally leave** removes a guest. **Rally quiet** mutes shared updates and **Rally back** resumes them.
+5. Optional text relay requires **Rally chat on** in each direct chat. Only **Rally say <text>** is relayed to other opted-in chats. **Rally chat off** stops it. Everyone opted in sees forwarded text via Rally. Ordinary conversation is never forwarded. Invites, shared votes, and relays skip the public mirror and model history. Original unshared proposals still appear in the redacted mirror.
+
+### Connect Linq WhatsApp
+
+Use the [Linq sandbox](https://docs.linqapp.com/channel/whatsapp/getting-started/sandbox/) with its one linked test phone, or an eligible connected WhatsApp Business line. Register the HTTPS path `/api/whatsapp/webhook` for `message.received` through Linq's WhatsApp API. Save the API key as `LINQ_WHATSAPP_API_KEY` and the separate Standard Webhooks secret as `LINQ_WHATSAPP_WEBHOOK_SECRET`. Keep the iMessage endpoint and credentials unchanged. Configure a shared Upstash store and public base URL before deploying. Verify `whatsapp.bridge` at `/api/health`. This integration sends text within the 24-hour WhatsApp customer window and does not send paid templates. A single sandbox link is for testing only.
+
 ## Quick start
 
 ```bash

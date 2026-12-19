@@ -23,6 +23,7 @@ function escapeRe(s: string) {
 
 export function redactText(input: string, names: string[] = []): string {
   let t = input ?? "";
+  t = t.replace(/\b(?:join|start)\s+[a-z0-9]{6,12}\b/gi, "[invite]");
   t = t.replace(EMAIL, "[email]");
   t = t.replace(URL_RE, "[link]");
   t = t.replace(STREET, "[address]");

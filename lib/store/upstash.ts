@@ -38,6 +38,11 @@ export class UpstashKV implements KV {
     if (opts?.ttlSec) args.push("EX", opts.ttlSec);
     return (await this.cmd<string | null>(...args)) === "OK";
   }
+  async compareAndSet<T>(key: string, before: T, after: T, ttlSec: number): Promise<boolean> {
+    const script = "if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end " +
+      "redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1";
+    return (await this.cmd<number>("EVAL", script, 1, key, JSON.stringify(before), JSON.stringify(after), ttlSec)) === 1;
+  }
   async keys(prefix: string): Promise<string[]> {
     // SCAN would be better at scale; KEYS is fine for hackathon-sized data.
     return this.cmd<string[]>("KEYS", `${prefix}*`);
