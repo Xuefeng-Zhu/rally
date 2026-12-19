@@ -41,7 +41,7 @@ export default function Home() {
         <div className="pitch">
           <h1>{bridge ? <>Different chats.<br/><em>One plan.</em></> : <>Group chats.<br/><em>Real plans.</em></>}</h1>
           <p>Your AI group planner for <strong className="imessage">iMessage</strong>{bridge && <> and <strong className="whatsapp">WhatsApp</strong></>}.</p>
-          <p className="intro">From weekend hikes to family dinners, everyone votes and RSVPs in their own chat. Rally shares one calendar link and keeps a running headcount.</p>
+          <p className="intro">From weekend hikes to family dinners, friends vote and RSVP in their own chat. Rally sends everyone the same calendar link and keeps a running headcount.</p>
           <div className="actions">
             {phone && <a className="cta" href={`sms:${phone}?&body=START`}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
