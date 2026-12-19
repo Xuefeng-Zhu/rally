@@ -127,6 +127,30 @@ describe("end-to-end loop (mock Linq + mock LLM)", () => {
     expect(turns.at(-1)?.text).toContain("[link]");
   });
 
+  it("issues a distinct calendar link for a new plan after cancellation", async () => {
+    const { linq, sent } = fakeLinq();
+    const send = (text: string, answer: object = {}) =>
+      handleInbound(parseMessageReceived(evt(text, A, false))!, { linq, llm: llm(answer) });
+    const dinner = async (day: string) => {
+      const result = await send("Dinner " + day, {
+        should_speak: true, action: "propose_options", topic: day, reply: "Vote",
+        options: [
+          { label: "6pm", start_iso: day + "T18:00:00-08:00" },
+          { label: "7pm", start_iso: day + "T19:00:00-08:00" },
+        ],
+      });
+      await send("1");
+      expect(sent.at(-1)?.value).toContain("/api/ics/" + result.planId);
+      return result.planId;
+    };
+    const first = await dinner("2026-12-19");
+    await send("Cancel", { should_speak: true, action: "cancel_plan", reply: "Cancelled" });
+    const second = await dinner("2026-12-20");
+    expect(second).not.toBe(first);
+    expect(await loadPlan(first)).toMatchObject({ status: "cancelled", topic: "2026-12-19" });
+    expect(await loadPlan(second)).toMatchObject({ status: "locked", topic: "2026-12-20" });
+  });
+
   it("duplicate webhook deliveries are processed once", async () => {
     const { linq, sent } = fakeLinq();
     const deps: AgentDeps = { linq, llm: llm({ should_speak: true, action: "reply", reply: "hi!" }) };

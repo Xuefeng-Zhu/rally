@@ -141,8 +141,9 @@ async function participantsFor(chat: ChatState, deps: AgentDeps): Promise<string
 async function startPlan(chat: ChatState, out: BrainOutput, deps: AgentDeps, startedAt: number, model?: string) {
   const now = deps.now?.() ?? Date.now();
   const lang: Lang = out.lang ?? chat.lang;
-  let plan = (await loadPlan(chat.planId)) ?? P.newPlan(randomUUID(), chat.chatId, now, lang);
-  if (plan.status === "locked") plan = P.newPlan(randomUUID(), chat.chatId, now, lang);
+  // Only an open vote may be revised in place. Past calendar links must keep their original identity.
+  const previous = await loadPlan(chat.planId);
+  let plan = previous && P.isCollecting(previous) ? previous : P.newPlan(randomUUID(), chat.chatId, now, lang);
   const options: P.PlanOption[] = (out.options ?? []).map((o) => ({ label: o.label, startISO: o.start_iso ?? null, place: o.place ?? null }));
   const participants = chat.isGroup ? await participantsFor(chat, deps) : chat.knownHandles;
   // Native polls: iMessage only, chat must already exist (it does: we are replying to an inbound message).
