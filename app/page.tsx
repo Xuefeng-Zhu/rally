@@ -41,8 +41,8 @@ export default function Home() {
         <div className="pitch">
           <h1>{bridge ? <>Two chats.<br/>One <em>dinner plan.</em></> : <>Plans that<br/><em>actually happen.</em></>}</h1>
           <p>{bridge
-            ? "Start a vote in iMessage. Invite a friend on WhatsApp. Everyone votes in their own chat and gets the same calendar link."
-            : "Ask Rally to plan dinner in iMessage. Friends vote in the chat and get a calendar link for the winning time."}</p>
+            ? "Pick a time in iMessage and WhatsApp. Rally sends the calendar link and counts who’s coming as friends reply IN or OUT."
+            : "Plan dinner in iMessage. Vote on a time, get a calendar link and reply IN or OUT for an automatic headcount."}</p>
           <div className="actions">
             {phone && <a className="cta" href={`sms:${phone}?&body=START`}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -74,9 +74,13 @@ export default function Home() {
           {bridge ?
             <li><h3>Invite your friends</h3>Before voting, send <b>Rally share</b>. Your friend sends <b>JOIN</b> and the private code to Rally on WhatsApp.</li> :
             <li><h3>Bring the group in</h3>Tap your iMessage group name, choose <b>Add Contact</b> and add Rally to start a group vote.</li>}
-          <li><h3>Vote and save the date</h3>Once everyone joins, vote by number or in the group poll. Rally sends the winning time and a calendar link to each chat.</li>
+          <li><h3>Vote, then RSVP</h3>Vote by number or in the group poll. Once Rally sends the winning time and calendar link, reply <b>IN</b> or <b>OUT</b>.</li>
         </ol>
         {bridge && <p className="sandbox">WhatsApp is limited to the linked sandbox phone. You can try iMessage or the browser demo independently.</p>}
+        <details>
+          <summary>How many people are coming?</summary>
+          <p>Send <b>Rally headcount</b> for the latest totals. Everyone starts as pending, even if they voted. Reply <b>IN</b> to confirm or <b>OUT</b> to decline. Change your answer anytime by sending the other reply. Rally updates the count in each connected chat.</p>
+        </details>
         <details>
           <summary>How do I use Rally in a group?</summary>
           <p>Text START to Rally first. In iMessage, tap your group name, choose Add Contact and add Rally’s number. Ask “Rally, dinner this Friday?” or “Rally 周五吃饭？” Rally suggests options, nudges missing voters and reminds the group on the day.</p>
@@ -87,7 +91,7 @@ export default function Home() {
         </details>
         {bridge && <details>
           <summary>What gets shared between chats?</summary>
-          <p>Participants share the plan and the vote. Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. In direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn forwarding off with <b>Rally chat off</b>.</p>
+          <p>Participants share the plan, the vote and RSVP totals. Individual replies stay in their own chat. Send <b>Rally status</b> for the tally or <b>Rally leave</b> to exit. In direct chats, both sides can opt in with <b>Rally chat on</b> and forward a message with <b>Rally say</b>. Turn forwarding off with <b>Rally chat off</b>.</p>
         </details>}
       </section>
 
@@ -95,7 +99,7 @@ export default function Home() {
         <div>
           <div className="eyebrow">Live activity</div>
           <h2>Inside the chat.</h2>
-          <p>Follow the last five messages. Contact details are redacted. Shared-plan commands and forwarded messages stay private.</p>
+          <p>Follow the last five messages. Contact details are redacted. RSVPs, shared-plan commands and forwarded messages stay private.</p>
           <a className="text-link" href="/plan-board">Open the Plan Board →</a>
           <p className="sub">Explore votes, reminders and calendar downloads in the dashboard built with Shelled.</p>
         </div>

@@ -187,3 +187,127 @@ it("notifies the organizer of joins, honors mute, and restores shared updates",a
   await whats("Rally back"); await apple("Rally lock 2");
   expect(last("wa:same")).toContain("Locked");
 });
+
+it("separates attendance from votes and keeps responses out of the mirror, history and calendar", async () => {
+  const {planId, join} = await start();
+  await whats(join);
+  await whats("IN");
+  expect(last("wa:same")).toContain("RSVP opens");
+  await apple("2");
+  await whats("2");
+  expect(last()).toContain("Reply IN or OUT");
+  expect(last()).toContain("0 attending · 0 declined · 2 pending");
+  const before = await lastTurns(20);
+  const history = (await getKV().get<{history:unknown[]}>("chat:same"))!.history;
+  const initial = await loadPlan(planId);
+  await apple("in!");
+  expect(last("wa:same")).toContain("1 attending · 0 declined · 1 pending");
+  expect(last("wa:same")).not.toMatch(/1202555|RSVP recorded/);
+  const messages = inbox["wa:same"].length;
+  await apple("Rally IN");
+  expect(last()).toContain("Already marked IN");
+  expect(inbox["wa:same"]).toHaveLength(messages);
+  await whats("OUT");
+  expect(last()).toContain("1 attending · 1 declined · 0 pending");
+  expect(last()).toContain("Everyone has replied.");
+  await whats("Rally RSVP in");
+  expect(last()).toContain("2 attending · 0 declined · 0 pending");
+  await apple("Rally headcount");
+  expect(last()).toContain("2 attending");
+  await whats("Rally status");
+  expect(last("wa:same")).toContain("2 attending");
+  expect(last("wa:same")).toContain("/api/ics/" + planId);
+  expect((await loadPlan(planId))?.votes).toEqual(initial?.votes);
+  const file = await calendar(new Request("https://rally.example"), {params:Promise.resolve({planId})});
+  expect(await file.text()).not.toMatch(/attending|1202555|RSVP/);
+  expect(await lastTurns(20)).toEqual(before);
+  expect((await getKV().get<{history:unknown[]}>("chat:same"))!.history).toEqual(history);
+  await whats("Rally leave");
+  expect(last()).toContain("1 attending · 0 declined · 0 pending");
+  expect((await loadPlan(planId))?.rsvps).toEqual({"+12025550111":"in"});
+  await apple("Rally cancel");
+  await apple("OUT");
+  expect(last()).toContain("cancelled");
+  expect((await loadPlan(planId))?.rsvps).toEqual({"+12025550111":"in"});
+});
+
+it("preserves simultaneous replies and ignores webhook redelivery and nonmembers", async () => {
+  const {planId, join} = await start();
+  await whats(join);
+  await apple("Rally lock 2");
+  const response = parseWhatsApp(wa("OUT"))!;
+  await Promise.all([apple("IN"),handleInbound(response,deps)]);
+  expect((await loadPlan(planId))?.rsvps).toEqual({"+12025550111":"in","+12025550112":"out"});
+  expect((await handleInbound(response,deps)).decision).toBe("duplicate event");
+  await whats("in", "same", "12025550199");
+  expect(last("wa:same")).toContain("not on this plan");
+  await whats("Rally headcount");
+  expect(last("wa:same")).toContain("1 attending · 1 declined · 0 pending");
+});
+
+it("counts one phone using two channels once, even after one chat leaves",async()=>{
+  const {join}=await start();
+  const same=(text:string)=>whats(text,"guest","12025550111");
+  await same(join);
+  await apple("1");
+  await apple("IN");
+  await same("OUT");
+  expect(last()).toContain("0 attending · 1 declined · 0 pending");
+  await same("Rally leave");
+  await apple("Rally status");
+  expect(last()).toContain("0 attending · 1 declined · 0 pending");
+});
+
+it("supports standalone iMessage groups, including after reminders, without interpreting chatter",async()=>{
+  const {planId}=await apple("Rally dinner Saturday?",true);
+  await apple("2",true);
+  const guest=(text:string)=>handleInbound({...parseMessageReceived(im(text,true))!,sender:"+1 (202) 555-0113"},deps);
+  await handlePollVote({chatId:"same",eventId:"standalone-poll",messageId:"poll",optionId:"1",voter:"+12025550113",op:"add"},deps);
+  expect(inbox.same.some(t=>t.includes("Reply IN or OUT"))).toBe(true);
+  await guest("IN");
+  expect(last()).toContain("1 attending · 0 declined · 1 pending");
+  await apple("going out tonight",true);
+  expect((await loadPlan(planId))?.rsvps).toEqual({"+12025550113":"in"});
+  now=Date.parse("2026-12-20T02:00:00Z");
+  await tick(deps,[planId!]);
+  expect((await loadPlan(planId))?.status).toBe("reminded");
+  await apple("不参加",true);
+  await guest("Rally status");
+  expect(last()).toContain("1 attending · 1 declined · 0 pending");
+});
+
+it("keeps counts available after a muted guest or a closed WhatsApp window resumes", async()=>{
+  const {join}=await start();
+  await whats(join);await apple("Rally lock 2");
+  await whats("Rally quiet");await apple("IN");
+  expect(last("wa:same")).toContain("muted");
+  await whats("Rally back");now+=86400001;
+  await apple("OUT");
+  expect(last("wa:same")).not.toContain("declined");
+  await whats("Rally headcount");
+  expect(last("wa:same")).toContain("0 attending · 1 declined · 1 pending");
+});
+
+it("preserves an iMessage RSVP that arrives while the event reminder is being delivered",async()=>{
+  const {planId}=await apple("Rally dinner Saturday?");
+  await apple("2");
+  now=Date.parse("2026-12-20T02:00:00Z");
+  const duringReminder={...deps,linq:{...deps.linq,sendText:async()=>{
+    await apple("IN");
+    return null;
+  }}};
+  expect(await tick(duringReminder,[planId!])).toEqual({nudged:0,reminded:1});
+  expect(await loadPlan(planId)).toMatchObject({status:"reminded",rsvps:{"+12025550111":"in"}});
+  expect(await tick(deps,[planId!])).toEqual({nudged:0,reminded:0});
+});
+
+it("does not carry attendance into a new plan",async()=>{
+  await apple("Rally dinner Saturday?");
+  await apple("1");
+  await apple("IN");
+  const {planId}=await apple("Rally new dinner Saturday?");
+  await apple("2");
+  await apple("Rally headcount");
+  expect(last()).toContain("0 attending · 0 declined · 1 pending");
+  expect((await loadPlan(planId))?.rsvps).toBeUndefined();
+});

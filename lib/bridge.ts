@@ -4,6 +4,7 @@ import { env } from "./env";
 import { getKV } from "./store";
 import { loadPlan, type ChatState } from "./state";
 import * as P from "./plan";
+import { attendanceLine, canRSVP, parseRSVP, respond, rsvpPrompt } from "./rsvp";
 import { isMuteCommand, isUnmuteCommand } from "./policy";
 import { formatWhen } from "./time";
 import { WINDOW_MS } from "./whatsapp";
@@ -17,7 +18,7 @@ const commands = /^(share|join|status|leave|chat|say|invite|共享|加入|进度
 const unavailable = "This invite is invalid, expired or closed. Ask the organizer for a new one.";
 
 export function privateCommand(text: string) {
-  return /\bjoin\s+[a-f\d]{12}\b/i.test(text) || commands.test(text.trim().replace(prefix, "")) || /^start\s+[a-z0-9]{6}$/i.test(text.trim());
+  return !!parseRSVP(text.trim().replace(prefix, "")) || /\bjoin\s+[a-f\d]{12}\b/i.test(text) || commands.test(text.trim().replace(prefix, "")) || /^start\s+[a-z0-9]{6}$/i.test(text.trim());
 }
 
 function summary(p: P.Plan) {
@@ -31,22 +32,28 @@ function summary(p: P.Plan) {
   if (p.lockedOption != null) {
     const link = p.eventStartISO && env.publicBaseUrl
       ? `\n${env.publicBaseUrl}/api/ics/${p.id}` : "\nNo calendar file • no start time was set.";
-    return `Locked ✅ ${p.topic} — ${option(p.lockedOption)}${link}`;
+    return `Locked ✅ ${p.topic} — ${option(p.lockedOption)}\n${attendanceLine(p)}\n${rsvpPrompt(p)}${link}`;
   }
   return [p.topic, ...counts.map((n,i) => `${i+1}. ${option(i)} — ${n} vote${n===1?"":"s"}`),
-    `${Object.keys(p.votes).length}/${p.participants.length} voted. Reply with a number. Rally leave exits the plan.`].join("\n");
+    `${Object.keys(p.votes).length}/${p.participants.length} voted. Reply with a number.${p.bridge ? " Rally leave exits the plan." : ""}`].join("\n");
 }
 
 // Re-read and reapply pure changes on contention. Only the successful writer sends notifications.
-async function change(id: string, apply: (p: Shared) => P.Plan | string): Promise<Shared | string> {
+async function changePlan(id: string, apply: (p: P.Plan) => P.Plan | string): Promise<P.Plan | string> {
   for (let i = 0; i < 12; i++) {
     const old = await loadPlan(id);
-    if (!old?.bridge) return unavailable;
-    const next = apply(structuredClone(old) as Shared);
+    if (!old) return unavailable;
+    const next = apply(structuredClone(old));
     if (typeof next === "string") return next;
-    if (await getKV().compareAndSet("plan:" + id, old, next, 30 * day)) return next as Shared;
+    if (await getKV().compareAndSet("plan:" + id, old, next, 30 * day)) return next;
   }
-  return "Several votes arrived together. Please try again.";
+  return "Several replies arrived together. Please try again.";
+}
+
+async function change(id: string, apply: (p: Shared) => P.Plan | string): Promise<Shared | string> {
+  const updated = await changePlan(id, p => p.bridge ? apply({ ...p, bridge: p.bridge }) : unavailable);
+  if (typeof updated === "string") return updated;
+  return updated.bridge ? { ...updated, bridge: updated.bridge } : unavailable;
 }
 
 async function broadcast(p: Shared, send: Send, text: string, except?: string) {
@@ -92,11 +99,29 @@ async function share(plan: P.Plan, now: number) {
 
 export async function bridgeMessage(chat: ChatState, msg: InboundMessage, plan: P.Plan | null, now: number, send: Send): Promise<string | null> {
   const cmd = msg.text.trim().replace(prefix, "");
-  if (chat.isGroup && !prefix.test(msg.text.trim()) && !msg.mentionedMe &&
+  const answer = parseRSVP(cmd);
+  if (chat.isGroup && !(answer && plan && canRSVP(plan)) && !prefix.test(msg.text.trim()) && !msg.mentionedMe &&
       !P.parseNumberedVote(cmd, plan?.options.length ?? 0) && !/^join\s/i.test(cmd)) return "quiet";
   const who = normalizeHandle(msg.sender);
   const host = plan?.chatId === chat.chatId && plan.organizer === who;
   const reply = async (text: string, decision = "bridge") => { await send(chat.chatId, text); return decision; };
+  if (answer) {
+    if (!plan) return reply("Start or join a plan first. RSVP opens after the vote.");
+    if (answer === "count") {
+      if (!canRSVP(plan)) return reply(plan.status === "cancelled" ? "This plan has been cancelled." : "RSVP opens when the plan locks.");
+      return reply(plan.topic + "\n" + attendanceLine(plan) + "\n" + rsvpPrompt(plan), "headcount");
+    }
+    const updated = await changePlan(plan.id, p => respond(p, chat.chatId, who, answer, now));
+    if (typeof updated === "string") return reply(updated);
+    const tally = updated.topic + "\n" + attendanceLine(updated);
+    const ack = updated.lang === "zh" ? (answer === "in" ? "已确认参加。" : "已确认不参加。") : "RSVP recorded: " + answer.toUpperCase() + ".";
+    // Only aggregate totals travel to other rooms. No identities or raw replies.
+    await Promise.all([
+      send(chat.chatId, ack + "\n" + tally),
+      updated.bridge && broadcast({ ...updated, bridge: updated.bridge }, send, tally, chat.chatId),
+    ]);
+    return "rsvp";
+  }
   if (/^start\s+[a-z0-9]{6}$/i.test(cmd)) return "sandbox pairing";
   if (/^(share|共享|invite)$/i.test(cmd)) {
     if (!env.bridgeReady) return reply("WhatsApp sharing isn’t connected yet.");
@@ -125,6 +150,7 @@ export async function bridgeMessage(chat: ChatState, msg: InboundMessage, plan: 
   }
   const room = plan?.bridge?.rooms.find(r => r.id === chat.chatId);
   if (!room || !plan?.bridge) {
+    if (plan && !plan.bridge && /^(status|进度)$/i.test(cmd)) return reply(summary(plan));
     if (privateCommand(msg.text)) return reply("Start a plan and send Rally share, or send JOIN followed by your invite code.");
     return null;
   }
@@ -139,12 +165,15 @@ export async function bridgeMessage(chat: ChatState, msg: InboundMessage, plan: 
     if (chat.chatId === plan.chatId) return reply("The organizer can send Rally cancel to end this plan.");
     const updated = await change(plan.id, p => {
       const rooms = p.bridge.rooms.filter(r => r.id !== chat.chatId);
-      if (!P.isCollecting(p)) return { ...p, bridge: { ...p.bridge, rooms } };
       const participants = [...new Set(rooms.flatMap(r => r.voters))];
       const votes = Object.fromEntries(Object.entries(p.votes).filter(([k]) => participants.includes(k)));
-      return { ...p, participants, votes, bridge: { ...p.bridge, rooms } };
+      const rsvps = Object.fromEntries(Object.entries(p.rsvps ?? {}).filter(([k]) => participants.includes(k)));
+      return { ...p, participants, votes: P.isCollecting(p) ? votes : p.votes, rsvps, bridge: { ...p.bridge, rooms } };
     });
     if (typeof updated === "string") return reply(updated);
+    if (canRSVP(updated) && updated.participants.length !== plan.participants.length) {
+      await broadcast(updated, send, updated.topic + "\n" + attendanceLine(updated));
+    }
     delete chat.planId;
     return reply("You left the shared plan.", "left");
   }

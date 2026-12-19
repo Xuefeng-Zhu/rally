@@ -13,6 +13,7 @@ import { detectLang, groupLang, type Lang } from "./lang";
 import { gate, finalize, topicKey, type BrainOutput, type PolicyContext } from "./policy";
 import { runBrain, type LLM } from "./brain";
 import * as P from "./plan";
+import { rsvpPrompt } from "./rsvp";
 import { copy, pick } from "./copy";
 import { formatWhen, localDay } from "./time";
 import { toNebiusTelemetryJson } from "./nebius/badge-helper";
@@ -165,7 +166,7 @@ function icsUrl(planId: string): string | null {
 
 async function announceLock(chat: ChatState, plan: P.Plan, deps: AgentDeps, startedAt?: number) {
   const idx = plan.lockedOption ?? 0;
-  await say(chat, deps, pick(copy.locked, plan.lang)(describeOption(plan, idx)), { startedAt, decision: "lock" });
+  await say(chat, deps, pick(copy.locked, plan.lang)(describeOption(plan, idx)) + "\n" + rsvpPrompt(plan), { startedAt, decision: "lock" });
   const url = icsUrl(plan.id);
   if (url && plan.eventStartISO) await say(chat, deps, `${pick(copy.icsLine, plan.lang)} ${url}`);
 }
@@ -354,14 +355,14 @@ export async function tick(deps: AgentDeps, planIds: string[]): Promise<{ nudged
       nudged++;
     }
     if (P.dueForReminder(plan, now)) {
+      // Claim the reminder without overwriting a concurrent RSVP. A changed plan is retried next tick.
+      const next = P.markReminded(plan, now);
+      if (!await getKV().compareAndSet("plan:" + id, plan, next, 30 * 86400)) continue;
       await say(chat, deps, pick(copy.reminder, plan.lang)(describeOption(plan, plan.lockedOption ?? 0)), { decision: "reminder" });
-      plan = P.markReminded(plan, now);
       reminded++;
     }
-    if (target || plan.reminderSentAt === now) {
-      await savePlan(plan);
-      await saveChat(chat);
-    }
+    if (target) await savePlan(plan);
+    if (target || P.dueForReminder(plan, now)) await saveChat(chat);
   }
   return { nudged, reminded };
 }

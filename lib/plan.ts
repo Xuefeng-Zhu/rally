@@ -8,6 +8,7 @@
  *   any active state ──cancel──▶ cancelled        (reminded/cancelled ──propose──▶ collecting: new plan)
  */
 export type PlanStatus = "idle" | "collecting" | "nudging" | "locked" | "reminded" | "cancelled";
+export type RSVP = "in" | "out";
 export type VoteMode = "poll" | "numbered";
 
 export interface PlanOption {
@@ -28,6 +29,8 @@ export interface Plan {
   votes: Record<string, number[]>;
   /** raw handles of the people expected to vote (server-side only, never exposed) */
   participants: string[];
+  /** One explicit attendance answer per normalized handle, independent of time votes. */
+  rsvps?: Record<string, RSVP>;
   voteMode: VoteMode;
   pollMessageId?: string;
   organizer?: string;
@@ -70,6 +73,7 @@ export function proposeOptions(
     lang: input.lang ?? plan.lang,
     options,
     votes: {},
+    rsvps: undefined,
     participants: [...new Set(input.participants)],
     voteMode: input.voteMode,
     collectingSince: input.now,
