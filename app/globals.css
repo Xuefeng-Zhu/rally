@@ -39,6 +39,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
 .verdict strong { color:var(--ink); font-size:20px; }
 .verdict[data-speak=true] strong { color:#087340; }
 .verdict p { margin:6px 0; }
+.verdict .model-reason { color:var(--muted); font-size:15px; }
 .verdict .b { width:fit-content; max-width:100%; margin:12px 0 4px; background:#0968ca; }
 .verdict ol { margin:8px 0; padding-left:24px; }
 [data-nebius-badge] { max-width:100%; overflow-wrap:anywhere; margin-top:6px; }

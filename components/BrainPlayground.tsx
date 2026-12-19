@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { BrainOutput, FinalDecision } from "@/lib/policy";
+import { CONFIDENCE_THRESHOLD, type BrainOutput, type FinalDecision } from "@/lib/policy";
 import type { NebiusTelemetryJson } from "@/lib/nebius/badge-helper";
 import { NebiusModelBadge } from "./NebiusModelBadge";
 
@@ -18,14 +18,29 @@ interface Result {
   telemetry: NebiusTelemetryJson | null;
 }
 
+function explanation({ source, decision, brain }: Result) {
+  if (source === "fallback") return decision.reason;
+  if (source === "policy") {
+    if (brain.action === "mute") return "Rally would acknowledge the request and mute this chat.";
+    if (brain.action === "unmute") return "Rally would confirm it can speak in this chat again.";
+    return decision.reason === "no plan forming"
+      ? "Rally waits for a clearer sign of a plan before joining in."
+      : decision.reason;
+  }
+
+  let rule = "Rally only joins an unprompted conversation to propose a plan.";
+  if (decision.gate === "mentioned") rule = "You called Rally by name, so it replies.";
+  else if (decision.speak) rule = "Rally spotted a plan and would offer a vote.";
+  else if (!brain.should_speak) rule = "Rally sees no need to step in.";
+  else if ((brain.confidence ?? 0) < CONFIDENCE_THRESHOLD) {
+    rule = "Rally needs at least " + CONFIDENCE_THRESHOLD * 100 + "% confidence to speak unprompted.";
+  }
+  return rule;
+}
+
 function Verdict({ result }: { result: Result }) {
   const { decision, brain, source, telemetry } = result;
   const label = { nebius: "Nebius model", policy: "Rally rules · no model needed", fallback: "Fallback rules" };
-  const reason = source === "nebius" && decision.gate === "mentioned"
-    ? "You called Rally by name, so it replies."
-    : decision.reason === "no plan forming"
-    ? "This looks like small talk. Rally waits for a clearer sign of a plan."
-    : decision.reason;
   return (
     <div className="verdict" data-speak={decision.speak}>
       <div className="row">
@@ -34,7 +49,8 @@ function Verdict({ result }: { result: Result }) {
         {source === "nebius" && brain.confidence != null &&
           <span>Model confidence {Math.round(brain.confidence * 100)}%</span>}
       </div>
-      <p>{reason}{source === "nebius" && brain.reason && !reason.includes(brain.reason) && <> {brain.reason}</>}</p>
+      <p>{explanation(result)}</p>
+      {source === "nebius" && brain.reason && <p className="model-reason">“{brain.reason}”</p>}
       {decision.speak && brain.reply && <div className="b rally">{brain.reply}</div>}
       {decision.speak && brain.action === "propose_options" && !!brain.options?.length &&
         <ol>{brain.options.map((o, i) => <li key={i}>{o.label}</li>)}</ol>}
