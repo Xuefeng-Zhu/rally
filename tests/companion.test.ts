@@ -23,6 +23,21 @@ describe("Rally companion page", () => {
     expect(html).not.toContain("Model confidence");
   });
 
+  it("offers the 40-second replay from the landing page and the judging section without autoplay", () => {
+    const html = renderToStaticMarkup(createElement(Home));
+    for (const area of [html.split("</nav>")[0], html.split('id="test"')[1].split('id="brain"')[0]]) {
+      expect(area).toContain("Watch demo");
+      expect(area).toContain("0:40");
+      expect(area).toContain('aria-haspopup="dialog"');
+      expect(area).toContain('src="/rally-in-sync.mp4"');
+      expect(area).toContain('preload="none"');
+      expect(area).toContain("playsInline");
+      expect(area).toContain("controls");
+      expect(area).not.toMatch(/autoplay/i);
+      expect(area).toContain('href="https://youtu.be/LE142QBCYkI"');
+    }
+  });
+
   it("offers four example activities without requiring the WhatsApp bridge", () => {
     vi.stubEnv("LINQ_WHATSAPP_WEBHOOK_SECRET", "");
     const page = renderToStaticMarkup(createElement(Home));

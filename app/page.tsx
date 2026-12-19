@@ -1,3 +1,4 @@
+import { DemoVideo } from "@/components/DemoVideo";
 import { PlanSimulator } from "@/components/PlanSimulator";
 import { env } from "@/lib/env";
 import { LiveMirror } from "@/components/LiveMirror";
@@ -35,7 +36,7 @@ export default function Home() {
           <a href="#live">Live activity</a>
           <a href="/plan-board">Plan Board</a>
         </div>
-        <a className="nav-demo" href="#test">Try the demo <span aria-hidden="true">↓</span></a>
+        <DemoVideo />
       </nav>
 
       <header className="wrap hero">
@@ -60,7 +61,10 @@ export default function Home() {
       <section id="test" aria-labelledby="simulator-title">
         <div className="wrap">
           <div className="eyebrow">Interactive demo</div>
-          <h2 id="simulator-title">Plan Friday dinner.</h2>
+          <div className="simulator-heading">
+            <h2 id="simulator-title">Plan Friday dinner.</h2>
+            <DemoVideo />
+          </div>
           <noscript>Enable JavaScript to vote and RSVP in this demo.</noscript>
           <PlanSimulator bridge={bridge} />
         </div>

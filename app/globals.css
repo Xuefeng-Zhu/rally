@@ -13,7 +13,7 @@ html, body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55
 a { color:inherit; text-underline-offset:4px; }
 button, input { font:inherit; }
 button, summary { cursor:pointer; }
-button, .cta, .nav-demo { transition:transform .2s, background-color .2s, box-shadow .2s; }
+button, .cta { transition:transform .2s, background-color .2s, box-shadow .2s; }
 button, .cta { display:inline-flex; align-items:center; justify-content:center; gap:10px; border:none; border-radius:99px; background:var(--ink); color:white; font-weight:650; padding:13px 23px; }
 button:disabled { opacity:.6; cursor:default; }
 button:enabled:hover, .cta:hover { transform:translateY(-2px); background:#235d49; }
@@ -35,9 +35,7 @@ nav a,footer a,.cta { text-decoration:none; }
 .brand svg { width:41px; height:41px; }
 .links { gap:clamp(21px,3.4vw,49px); font-size:15px; font-weight:600; }
 .links a:hover,footer a:not(.brand):hover,.text-link:hover { color:var(--orange); }
-.nav-demo { border:1.5px solid; padding:9px 18px; border-radius:32px; font-size:14px; font-weight:700; }
-.nav-demo span,.text-link span { margin-left:6px; }
-.nav-demo:hover { background:var(--ink); color:white; border-color:var(--ink); }
+.text-link span { margin-left:6px; }
 
 .hero { display:grid; grid-template-columns:54% 46%; align-items:center; padding:clamp(26px,2.4vw,40px) 0 clamp(38px,3.8vw,60px); }
 .pitch > p:first-of-type { color:var(--ink); font-size:clamp(17px,1.45vw,20px); font-weight:550; margin-top:23px; text-wrap:balance; }
@@ -79,7 +77,8 @@ figcaption span { color:var(--ink); background:#c5ec99; width:1.45em; text-align
 #test { background:var(--sage); padding:clamp(45px,5vw,76px) 0; border-block:1px solid var(--line); }
 #test .wrap { position:relative; }
 #brain { margin-top:clamp(52px,6vw,84px); }
-#test h2 { padding-right:175px; }
+#brain h2 { padding-right:175px; }
+.simulator-heading { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding-right:155px; }
 .demo-head { margin:13px 0 28px; }
 .demo-head button { position:absolute; right:0; top:35px; gap:11px; }
 .demo-head button span { font-size:21px; line-height:1; }
@@ -164,7 +163,6 @@ footer a { font-weight:650; }
   .links { display:none; }
   .brand { font-size:29px; gap:6px; }
   .brand svg { width:34px; height:34px; }
-  .nav-demo { padding:7px 14px; font-size:13px; }
   .hero,.live { display:flex; flex-direction:column; gap:24px; }
   .hero { padding:31px 0 30px; gap:19px; }
   .pitch { width:100%; }
@@ -178,7 +176,7 @@ footer a { font-weight:650; }
   .scene { font-size:min(3.38vw,15px); }
   .choices { margin-top:4px; }
   .demo-head { margin:10px 0 16px; }
-  #test h2 { padding-right:0; }
+  #brain h2,.simulator-heading { padding-right:0; }
   .demo-head button { position:static; width:100%; margin-top:18px; }
   .pair { gap:9px; }
   .pair article { border-radius:15px; }
